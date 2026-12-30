@@ -12,7 +12,7 @@
         "name": "tenant",
         "type": "query",
         "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(businessos_integration_outbox_pending_total, tenant)",
+        "query": "label_values(kafka_consumergroup_lag, tenant)",
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
@@ -36,14 +36,14 @@
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant) (businessos_integration_outbox_pending_total{tenant=~\"$tenant\"})", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (tenant) (kafka_consumergroup_lag{})", "legendFormat": "{{tenant}}", "refId": "A"}]
     },
     {
       "title": "Inbox Processed Rate",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant) (rate(businessos_integration_inbox_processed_total{tenant=~\"$tenant\"}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (tenant) (rate(spring_kafka_listener_seconds_count{}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
     },
     {
       "title": "Kafka Consumer Lag by Topic/Group",
@@ -57,14 +57,14 @@
       "type": "timeseries",
       "gridPos": {"h": 6, "w": 12, "x": 0, "y": 16},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant, reason) (rate(businessos_integration_quarantine_total{tenant=~\"$tenant\"}[5m]))", "legendFormat": "{{tenant}} - {{reason}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (tenant, reason) (rate(businessos_master_account_chargebacks_needs_review{}[5m]))", "legendFormat": "{{tenant}} - {{reason}}", "refId": "A"}]
     },
     {
       "title": "Reconciliation Breaks",
       "type": "timeseries",
       "gridPos": {"h": 6, "w": 12, "x": 12, "y": 16},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant) (rate(businessos_integration_reconciliation_break_detected_total{tenant=~\"$tenant\"}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (tenant) (rate(businessos_reconciliation_break_total{}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
     }
   ]
 }

@@ -39,7 +39,7 @@
       "type": "stat",
       "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "sum(count_over_time({job=~\"$engine\"} | json | level=~\"ERROR\" | tenant=~\"$tenant\" [5m]))", "refId": "A"}],
+      "targets": [{"expr": "sum(count_over_time({job=~\"$engine\"} | json | level=~\"ERROR\" |  [5m]))", "refId": "A"}],
       "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 10}]}}}
     },
     {
@@ -47,21 +47,21 @@
       "type": "stat",
       "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "sum(count_over_time({job=~\"$engine\"} | json | level=~\"WARN\" | tenant=~\"$tenant\" [5m]))", "refId": "A"}]
+      "targets": [{"expr": "sum(count_over_time({job=~\"$engine\"} | json | level=~\"WARN\" |  [5m]))", "refId": "A"}]
     },
     {
       "title": "Top Error Messages",
       "type": "table",
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "topk(10, sum by (msg) (count_over_time({job=~\"$engine\"} | json | level=~\"ERROR\" | tenant=~\"$tenant\" [1h])))", "refId": "A"}]
+      "targets": [{"expr": "topk(10, sum by (msg) (count_over_time({job=~\"$engine\"} | json | level=~\"ERROR\" |  [1h])))", "refId": "A"}]
     },
     {
       "title": "Live Error Logs",
       "type": "logs",
       "gridPos": {"h": 12, "w": 24, "x": 0, "y": 8},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{job=~\"$engine\"} | json | level=~\"$level\" | tenant=~\"$tenant\" |~ \"(?i)error|exception|fail|denied|quarantine\"", "refId": "A"}],
+      "targets": [{"expr": "{job=~\"$engine\"} | json | level=~\"$level\" |  |~ \"(?i)error|exception|fail|denied|quarantine\"", "refId": "A"}],
       "options": {"showTime": true, "showLabels": true, "dedupStrategy": "none"}
     },
     {
@@ -69,7 +69,7 @@
       "type": "logs",
       "gridPos": {"h": 8, "w": 24, "x": 0, "y": 20},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{job=~\"$engine\"} | json | tenant=~\"$tenant\" | trace_id != \"\" | level=~\"ERROR|WARN\"", "refId": "A"}]
+      "targets": [{"expr": "{job=~\"$engine\"} | json |  | trace_id != \"\" | level=~\"ERROR|WARN\"", "refId": "A"}]
     }
   ]
 }

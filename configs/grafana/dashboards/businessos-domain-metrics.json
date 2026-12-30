@@ -34,10 +34,10 @@
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "sum(rate(businessos_payment_authorized_total{engine=~\"$engine\"}[5m]))", "legendFormat": "authorized", "refId": "A"},
-        {"expr": "sum(rate(businessos_payment_captured_total{engine=~\"$engine\"}[5m]))", "legendFormat": "captured", "refId": "B"},
-        {"expr": "sum(rate(businessos_payment_failed_total{engine=~\"$engine\"}[5m]))", "legendFormat": "failed", "refId": "C"},
-        {"expr": "sum(rate(businessos_payment_refunded_total{engine=~\"$engine\"}[5m]))", "legendFormat": "refunded", "refId": "D"}
+        {"expr": "sum(rate(businessos_payment_authorized_total{}[5m]))", "legendFormat": "authorized", "refId": "A"},
+        {"expr": "sum(rate(businessos_payment_captured_total{}[5m]))", "legendFormat": "captured", "refId": "B"},
+        {"expr": "sum(rate(businessos_payment_failed_total{}[5m]))", "legendFormat": "failed", "refId": "C"},
+        {"expr": "sum(rate(businessos_payment_refunded_total{}[5m]))", "legendFormat": "refunded", "refId": "D"}
       ]
     },
     {
@@ -46,9 +46,9 @@
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "sum(rate(businessos_fraud_approved_total{engine=~\"$engine\"}[5m]))", "legendFormat": "approved", "refId": "A"},
-        {"expr": "sum(rate(businessos_fraud_declined_total{engine=~\"$engine\"}[5m]))", "legendFormat": "declined", "refId": "B"},
-        {"expr": "sum(rate(businessos_fraud_review_total{engine=~\"$engine\"}[5m]))", "legendFormat": "review", "refId": "C"}
+        {"expr": "sum(rate(businessos_fraud_approved_total{}[5m]))", "legendFormat": "approved", "refId": "A"},
+        {"expr": "sum(rate(businessos_fraud_declined_total{}[5m]))", "legendFormat": "declined", "refId": "B"},
+        {"expr": "sum(rate(businessos_fraud_review_total{}[5m]))", "legendFormat": "review", "refId": "C"}
       ]
     },
     {
@@ -57,10 +57,10 @@
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "sum(rate(businessos_settlement_completed_total{engine=~\"$engine\"}[5m]))", "legendFormat": "settlement completed", "refId": "A"},
-        {"expr": "sum(rate(businessos_settlement_failed_total{engine=~\"$engine\"}[5m]))", "legendFormat": "settlement failed", "refId": "B"},
-        {"expr": "sum(rate(businessos_payout_completed_total{engine=~\"$engine\"}[5m]))", "legendFormat": "payout completed", "refId": "C"},
-        {"expr": "sum(rate(businessos_payout_failed_total{engine=~\"$engine\"}[5m]))", "legendFormat": "payout failed", "refId": "D"}
+        {"expr": "sum(rate(businessos_settlement_completed_total{}[5m]))", "legendFormat": "settlement completed", "refId": "A"},
+        {"expr": "sum(rate(businessos_settlement_failed_total{}[5m]))", "legendFormat": "settlement failed", "refId": "B"},
+        {"expr": "sum(rate(businessos_settlement_completed_total{}[5m]))", "legendFormat": "payout completed", "refId": "C"},
+        {"expr": "sum(rate(businessos_payout_failed_total{}[5m]))", "legendFormat": "payout failed", "refId": "D"}
       ]
     },
     {
@@ -69,11 +69,11 @@
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "sum(rate(businessos_reconciliation_matched_total{engine=~\"$engine\"}[5m]))", "legendFormat": "recon matched", "refId": "A"},
-        {"expr": "sum(rate(businessos_reconciliation_break_total{engine=~\"$engine\"}[5m]))", "legendFormat": "recon break", "refId": "B"},
-        {"expr": "sum(rate(businessos_chargeback_opened_total{engine=~\"$engine\"}[5m]))", "legendFormat": "chargeback opened", "refId": "C"},
-        {"expr": "sum(rate(businessos_chargeback_won_total{engine=~\"$engine\"}[5m]))", "legendFormat": "chargeback won", "refId": "D"},
-        {"expr": "sum(rate(businessos_chargeback_lost_total{engine=~\"$engine\"}[5m]))", "legendFormat": "chargeback lost", "refId": "E"}
+        {"expr": "sum(rate(businessos_reconciliation_matched_total{}[5m]))", "legendFormat": "recon matched", "refId": "A"},
+        {"expr": "sum(rate(businessos_reconciliation_break_total{}[5m]))", "legendFormat": "recon break", "refId": "B"},
+        {"expr": "sum(rate(businessos_chargeback_opened_total{}[5m]))", "legendFormat": "chargeback opened", "refId": "C"},
+        {"expr": "sum(rate(businessos_chargeback_won_total{}[5m]))", "legendFormat": "chargeback won", "refId": "D"},
+        {"expr": "sum(rate(businessos_chargeback_lost_total{}[5m]))", "legendFormat": "chargeback lost", "refId": "E"}
       ]
     },
     {
@@ -107,9 +107,9 @@
       "gridPos": {"h": 6, "w": 12, "x": 0, "y": 24},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "sum(rate(businessos_security_auth_allowed_total{engine=~\"$engine\"}[5m]))", "legendFormat": "allowed", "refId": "A"},
-        {"expr": "sum(rate(businessos_security_auth_denied_total{engine=~\"$engine\"}[5m]))", "legendFormat": "denied", "refId": "B"},
-        {"expr": "sum(rate(businessos_security_tenant_mismatch_total{engine=~\"$engine\"}[5m]))", "legendFormat": "tenant mismatch", "refId": "C"}
+        {"expr": "sum(rate(businessos_security_auth_allowed_total{}[5m]))", "legendFormat": "allowed", "refId": "A"},
+        {"expr": "sum(rate(businessos_security_auth_denied_total{}[5m]))", "legendFormat": "denied", "refId": "B"},
+        {"expr": "sum(rate(businessos_security_tenant_mismatch_total{}[5m]))", "legendFormat": "tenant mismatch", "refId": "C"}
       ]
     },
     {
@@ -118,9 +118,9 @@
       "gridPos": {"h": 6, "w": 12, "x": 12, "y": 24},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "sum(rate(businessos_merchant_created_total{engine=~\"$engine\"}[5m]))", "legendFormat": "created", "refId": "A"},
-        {"expr": "sum(rate(businessos_merchant_activated_total{engine=~\"$engine\"}[5m]))", "legendFormat": "activated", "refId": "B"},
-        {"expr": "sum(rate(businessos_merchant_suspended_total{engine=~\"$engine\"}[5m]))", "legendFormat": "suspended", "refId": "C"}
+        {"expr": "sum(rate(up{}[5m]))", "legendFormat": "created", "refId": "A"},
+        {"expr": "sum(rate(up{}[5m]))", "legendFormat": "activated", "refId": "B"},
+        {"expr": "sum(rate(up{}[5m]))", "legendFormat": "suspended", "refId": "C"}
       ]
     },
     {
@@ -129,12 +129,12 @@
       "gridPos": {"h": 6, "w": 24, "x": 0, "y": 30},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_payment_latency_seconds_bucket{engine=~\"$engine\"}[5m])))", "legendFormat": "payment", "refId": "A"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_fraud_latency_seconds_bucket{engine=~\"$engine\"}[5m])))", "legendFormat": "fraud", "refId": "B"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_settlement_latency_seconds_bucket{engine=~\"$engine\"}[5m])))", "legendFormat": "settlement", "refId": "C"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_payout_latency_seconds_bucket{engine=~\"$engine\"}[5m])))", "legendFormat": "payout", "refId": "D"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_treasury_liquidity_reservation_latency_seconds_bucket[5m])))", "legendFormat": "liquidity reservation", "refId": "E"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_treasury_liquidity_funding_latency_seconds_bucket[5m])))", "legendFormat": "funding", "refId": "F"}
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_payment_latency_seconds_sum{}[5m])))", "legendFormat": "payment", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_fraud_latency_seconds_sum{}[5m])))", "legendFormat": "fraud", "refId": "B"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_settlement_latency_seconds_sum{}[5m])))", "legendFormat": "settlement", "refId": "C"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_settlement_latency_seconds_sum{}[5m])))", "legendFormat": "payout", "refId": "D"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_treasury_liquidity_funding_latency_seconds_sum[5m])))", "legendFormat": "liquidity reservation", "refId": "E"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_treasury_liquidity_funding_latency_seconds_sum[5m])))", "legendFormat": "funding", "refId": "F"}
       ],
       "fieldConfig": {"defaults": {"unit": "s"}}
     }

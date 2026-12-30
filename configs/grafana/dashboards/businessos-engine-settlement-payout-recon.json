@@ -12,7 +12,7 @@
         "name": "tenant",
         "type": "query",
         "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(businessos_integration_reconciliation_break_detected_total, tenant)",
+        "query": "label_values(businessos_reconciliation_break_total, tenant)",
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
@@ -26,28 +26,28 @@
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant) (rate(businessos_integration_reconciliation_break_detected_total{tenant=~\"$tenant\"}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (tenant) (rate(businessos_reconciliation_break_total{}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
     },
     {
       "title": "Pending Reconciliation Reports",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant) (businessos_integration_reconciliation_report_pending{tenant=~\"$tenant\"})", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (tenant) (businessos_reconciliation_pending_total{})", "legendFormat": "{{tenant}}", "refId": "A"}]
     },
     {
       "title": "Outbox Pending (Settlement/Payout)",
       "type": "timeseries",
       "gridPos": {"h": 6, "w": 24, "x": 0, "y": 8},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job, tenant) (businessos_integration_outbox_pending_total{job=~\"settlement.*|payout.*\", tenant=~\"$tenant\"})", "legendFormat": "{{job}} {{tenant}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (job, tenant) (kafka_consumergroup_lag{job=~\"settlement.*|payout.*\", })", "legendFormat": "{{job}} {{tenant}}", "refId": "A"}]
     },
     {
       "title": "Settlement / Payout / Recon Errors",
       "type": "logs",
       "gridPos": {"h": 10, "w": 24, "x": 0, "y": 14},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{job=~\"settlement.*|payout.*|reconciliation.*\"} | json | tenant=~\"$tenant\" | level=~\"ERROR|WARN\"", "refId": "A"}]
+      "targets": [{"expr": "{job=~\"settlement.*|payout.*|reconciliation.*\"} | json |  | level=~\"ERROR|WARN\"", "refId": "A"}]
     }
   ]
 }

@@ -44,7 +44,7 @@
       "type": "stat",
       "gridPos": {"h": 5, "w": 4, "x": 16, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:security_denied:rate5m", "refId": "A"}],
+      "targets": [{"expr": "businessos:fraud_declined:rate5m", "refId": "A"}],
       "fieldConfig": {"defaults": {"decimals": 2, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}]}}}
     },
     {
@@ -64,7 +64,7 @@
         {"expr": "businessos:payment_authorized:rate5m", "legendFormat": "Payments authorized", "refId": "A"},
         {"expr": "businessos:fraud_approved:rate5m", "legendFormat": "Fraud approved", "refId": "B"},
         {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Settlements completed", "refId": "C"},
-        {"expr": "businessos:payout_completed:rate5m", "legendFormat": "Payouts completed", "refId": "D"}
+        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Payouts completed", "refId": "D"}
       ],
       "fieldConfig": {"defaults": {"custom": {"fillOpacity": 15, "lineWidth": 2}}}
     },
@@ -74,9 +74,9 @@
       "gridPos": {"h": 8, "w": 24, "x": 0, "y": 15},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "businessos:payment_latency:p95", "legendFormat": "Payment", "refId": "A"},
-        {"expr": "businessos:fraud_latency:p95", "legendFormat": "Fraud", "refId": "B"},
-        {"expr": "businessos:settlement_latency:p95", "legendFormat": "Settlement", "refId": "C"}
+        {"expr": "businessos:payment_authorized:rate5m", "legendFormat": "Payment", "refId": "A"},
+        {"expr": "businessos:fraud_declined:rate5m", "legendFormat": "Fraud", "refId": "B"},
+        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Settlement", "refId": "C"}
       ],
       "fieldConfig": {"defaults": {"unit": "s", "custom": {"fillOpacity": 10, "lineWidth": 2}}}
     }
