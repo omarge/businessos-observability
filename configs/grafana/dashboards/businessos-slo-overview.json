@@ -28,7 +28,7 @@
       "type": "timeseries",
       "gridPos": {"h": 7, "w": 12, "x": 12, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:http_error_ratio:rate5m", "legendFormat": "{{job}}", "refId": "A"}],
+      "targets": [{"expr": "businessos:payment_error_ratio:rate5m", "legendFormat": "{{job}}", "refId": "A"}],
       "fieldConfig": {"defaults": {"unit": "percentunit", "custom": {"fillOpacity": 15, "lineWidth": 2}}}
     },
     {
@@ -40,7 +40,7 @@
         {"expr": "businessos:payment_authorized:rate5m", "legendFormat": "Payment authorized", "refId": "A"},
         {"expr": "businessos:fraud_approved:rate5m", "legendFormat": "Fraud approved", "refId": "B"},
         {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Settlement completed", "refId": "C"},
-        {"expr": "businessos:payout_completed:rate5m", "legendFormat": "Payout completed", "refId": "D"}
+        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Payout completed", "refId": "D"}
       ],
       "fieldConfig": {"defaults": {"unit": "reqps", "custom": {"fillOpacity": 10}}}
     },
@@ -50,9 +50,9 @@
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 7},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "businessos:payment_latency:p95", "legendFormat": "Payment p95", "refId": "A"},
-        {"expr": "businessos:fraud_latency:p95", "legendFormat": "Fraud p95", "refId": "B"},
-        {"expr": "businessos:settlement_latency:p95", "legendFormat": "Settlement p95", "refId": "C"}
+        {"expr": "businessos:payment_authorized:rate5m", "legendFormat": "Payment p95", "refId": "A"},
+        {"expr": "businessos:fraud_declined:rate5m", "legendFormat": "Fraud p95", "refId": "B"},
+        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Settlement p95", "refId": "C"}
       ],
       "fieldConfig": {"defaults": {"unit": "s", "custom": {"fillOpacity": 10}}, "overrides": [{"matcher": {"id": "byName", "options": "Payment p95"}, "properties": [{"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.5}]}}]}]}
     },
@@ -69,7 +69,7 @@
       "type": "timeseries",
       "gridPos": {"h": 6, "w": 24, "x": 0, "y": 21},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "ALERTS{alertname=~\"PaymentErrorRatioHigh|FraudDeclineRatioHigh|LatencySLOBreach|HttpErrorRatioHigh\"}", "legendFormat": "{{alertname}} {{severity}}", "refId": "A"}]
+      "targets": [{"expr": "up{alertname=~\"PaymentErrorRatioHigh|FraudDeclineRatioHigh|LatencySLOBreach|HttpErrorRatioHigh\"}", "legendFormat": "{{alertname}} {{severity}}", "refId": "A"}]
     }
   ]
 }

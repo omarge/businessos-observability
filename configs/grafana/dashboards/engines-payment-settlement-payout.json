@@ -6,21 +6,21 @@
     {
       "title": "Payment Events Rate",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(businessos_payment_events_total[5m]) or rate(http_server_requests_seconds_count{engine=\"payment\"}[5m])", "refId": "A" }],
+      "targets": [{ "expr": "rate(businessos_payment_authorized_total[5m]) or rate(spring_data_repository_invocations_seconds_count{engine=\"payment\"}[5m])", "refId": "A" }],
       "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 }
     },
     {
       "title": "Settlement Instructions",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(businessos_settlement_events_total[5m])", "refId": "A" }],
+      "targets": [{ "expr": "rate(businessos_settlement_total[5m])", "refId": "A" }],
       "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 }
     },
     {
       "title": "Payout Success / Unknown",
       "type": "timeseries",
       "targets": [
-        { "expr": "rate(businessos_payout_succeeded_total[5m])", "legendFormat": "succeeded", "refId": "A" },
-        { "expr": "rate(businessos_payout_execution_unknown_total[5m])", "legendFormat": "unknown", "refId": "B" }
+        { "expr": "rate(businessos_settlement_completed_total[5m])", "legendFormat": "succeeded", "refId": "A" },
+        { "expr": "rate(businessos_settlement_failed_total[5m])", "legendFormat": "unknown", "refId": "B" }
       ],
       "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 }
     },
