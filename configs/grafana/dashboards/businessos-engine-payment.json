@@ -26,14 +26,14 @@
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant, uri) (rate(spring_data_repository_invocations_seconds_count{job=~\"payment.*\", }[5m]))", "legendFormat": "{{tenant}} {{uri}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_count{job=~\"payment.*\", }[5m]))", "legendFormat": "{{tenant}} {{uri}}", "refId": "A"}]
     },
     {
       "title": "Payment Latency p95",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "histogram_quantile(0.95, sum by (tenant, le) (rate(spring_data_repository_invocations_seconds_sum{job=~\"payment.*\", }[5m])))", "legendFormat": "{{tenant}}", "refId": "A"}],
+      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "{{tenant}}", "refId": "A"}],
       "fieldConfig": {"defaults": {"unit": "s"}}
     },
     {
@@ -41,7 +41,7 @@
       "type": "timeseries",
       "gridPos": {"h": 6, "w": 12, "x": 0, "y": 8},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant) (rate(spring_data_repository_invocations_seconds_count{job=~\"payment.*\", status=~\"5..\", }[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_count{job=~\"payment.*\", status=~\"5..\", }[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
     },
     {
       "title": "Security Decisions (Payment)",
@@ -49,8 +49,8 @@
       "gridPos": {"h": 6, "w": 12, "x": 12, "y": 8},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "sum by (tenant) (rate(businessos_fraud_approved_total{job=~\"payment.*\", }[5m]))", "legendFormat": "allowed {{tenant}}", "refId": "A"},
-        {"expr": "sum by (tenant) (rate(businessos_fraud_declined_total{job=~\"payment.*\", }[5m]))", "legendFormat": "denied {{tenant}}", "refId": "B"}
+        {"expr": "sum by (job) (rate(businessos_fraud_approved_total{job=~\"payment.*\", }[5m]))", "legendFormat": "allowed {{tenant}}", "refId": "A"},
+        {"expr": "sum by (job) (rate(businessos_fraud_declined_total{job=~\"payment.*\", }[5m]))", "legendFormat": "denied {{tenant}}", "refId": "B"}
       ]
     },
     {

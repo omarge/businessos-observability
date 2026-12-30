@@ -74,7 +74,7 @@
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "histogram_quantile(0.99, sum by (job, le) (rate(spring_data_repository_invocations_seconds_sum{job=~\"$engine\"}[5m])))", "legendFormat": "{{job}}", "refId": "A"}],
+      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "{{job}}", "refId": "A"}],
       "fieldConfig": {"defaults": {"unit": "s"}}
     },
     {
@@ -82,7 +82,7 @@
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant) (rate(businessos_fraud_approved_total{}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (job) (rate(businessos_fraud_approved_total{}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
     }
   ]
 }

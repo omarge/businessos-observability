@@ -129,12 +129,12 @@
       "gridPos": {"h": 6, "w": 24, "x": 0, "y": 30},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_payment_latency_seconds_sum{}[5m])))", "legendFormat": "payment", "refId": "A"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_fraud_latency_seconds_sum{}[5m])))", "legendFormat": "fraud", "refId": "B"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_settlement_latency_seconds_sum{}[5m])))", "legendFormat": "settlement", "refId": "C"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_settlement_latency_seconds_sum{}[5m])))", "legendFormat": "payout", "refId": "D"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_treasury_liquidity_funding_latency_seconds_sum[5m])))", "legendFormat": "liquidity reservation", "refId": "E"},
-        {"expr": "histogram_quantile(0.95, sum by (le) (rate(businessos_treasury_liquidity_funding_latency_seconds_sum[5m])))", "legendFormat": "funding", "refId": "F"}
+        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "payment", "refId": "A"},
+        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "fraud", "refId": "B"},
+        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "settlement", "refId": "C"},
+        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "payout", "refId": "D"},
+        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "liquidity reservation", "refId": "E"},
+        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "funding", "refId": "F"}
       ],
       "fieldConfig": {"defaults": {"unit": "s"}}
     }

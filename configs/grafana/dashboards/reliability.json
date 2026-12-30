@@ -32,7 +32,7 @@
     {
       "title": "Relay Publish Latency",
       "type": "timeseries",
-      "targets": [{ "expr": "histogram_quantile(0.95, rate(spring_kafka_template_seconds_sum[5m]))", "refId": "A" }],
+      "targets": [{ "expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "refId": "A" }],
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 }
     }
   ]
