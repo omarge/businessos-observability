@@ -47,7 +47,7 @@
       "type": "logs",
       "gridPos": {"h": 10, "w": 24, "x": 0, "y": 14},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{job=~\"settlement.*|payout.*|reconciliation.*\"} | json |  | level=~\"ERROR|WARN\"", "refId": "A"}]
+      "targets": [{"expr": "{container=~\"businessos-r23-uat-.*(settlement|payout|reconciliation).*\"} |~ \"(?i)error|warn|exception|fail\"", "refId": "A"}]
     }
   ]
 }

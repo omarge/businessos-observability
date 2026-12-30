@@ -83,7 +83,7 @@
       "type": "logs",
       "gridPos": {"h": 10, "w": 24, "x": 0, "y": 12},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{job=~\"$engine\"} | json |  | level=~\"ERROR|WARN\" |~ \"(?i)denied|unauthorized|forbidden|policy|compliance|audit|quarantine|tenant mismatch\"", "refId": "A"}],
+      "targets": [{"expr": "{container=~\"businessos-r23-uat-.*\"} |~ \"(?i)denied|unauthorized|forbidden|policy|compliance|audit|quarantine|tenant mismatch\"", "refId": "A"}],
       "options": {"showTime": true, "showLabels": true}
     },
     {

@@ -58,7 +58,7 @@
       "type": "logs",
       "gridPos": {"h": 10, "w": 24, "x": 0, "y": 14},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{job=~\"payment.*\"} | json |  | level=~\"ERROR|WARN\"", "refId": "A"}]
+      "targets": [{"expr": "{container=~\"businessos-r23-uat-payment.*\"} |~ \"(?i)error|warn|exception|fail\"", "refId": "A"}]
     }
   ]
 }
