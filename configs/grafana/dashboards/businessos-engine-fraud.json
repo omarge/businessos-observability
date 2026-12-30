@@ -41,7 +41,7 @@
       "type": "logs",
       "gridPos": {"h": 10, "w": 24, "x": 0, "y": 8},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{job=~\"fraud.*\"} | json |  | level=~\"ERROR|WARN\" |~ \"(?i)risk|block|deny|exception\"", "refId": "A"}]
+      "targets": [{"expr": "{container=~\"businessos-r23-uat-fraud.*\"} |~ \"(?i)risk|block|deny|exception\"", "refId": "A"}]
     }
   ]
 }

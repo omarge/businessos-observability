@@ -64,7 +64,7 @@
       "type": "stat",
       "gridPos": {"h": 4, "w": 6, "x": 0, "y": 8},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "sum(count_over_time({job=~\"$engine\"} | json |  |~ \"(?i)audit|security|denied|allowed|quarantine|policy\" [5m]))", "refId": "A"}]
+      "targets": [{"expr": "sum(count_over_time({container=~\"businessos-r23-uat-.*\"} |~ \"(?i)audit|security|denied|allowed|quarantine|policy\" [5m]))", "refId": "A"}]
     },
     {
       "title": "Denials by Reason",
@@ -78,7 +78,7 @@
       "type": "logs",
       "gridPos": {"h": 12, "w": 24, "x": 0, "y": 16},
       "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{job=~\"$engine\"} | json |  |~ \"(?i)audit|security decision|denied|allowed|quarantine|policy|authorization|tenant\" | level=~\"INFO|WARN|ERROR\"", "refId": "A"}],
+      "targets": [{"expr": "{container=~\"businessos-r23-uat-.*\"} |~ \"(?i)error|warn|exception|fail\"", "refId": "A"}],
       "options": {"showTime": true, "showLabels": true, "dedupStrategy": "none", "sortOrder": "Descending"}
     },
     {
