@@ -48,8 +48,8 @@
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"expr": "sum by (tenant) (rate(businessos_fraud_approved_total{ job=~\"$engine\"}[5m]))", "legendFormat": "allowed {{tenant}}", "refId": "A"},
-        {"expr": "sum by (tenant) (rate(businessos_fraud_declined_total{ job=~\"$engine\"}[5m]))", "legendFormat": "denied {{tenant}}", "refId": "B"}
+        {"expr": "sum by (job) (rate(businessos_fraud_approved_total{ job=~\"$engine\"}[5m]))", "legendFormat": "allowed {{tenant}}", "refId": "A"},
+        {"expr": "sum by (job) (rate(businessos_fraud_declined_total{ job=~\"$engine\"}[5m]))", "legendFormat": "denied {{tenant}}", "refId": "B"}
       ]
     },
     {

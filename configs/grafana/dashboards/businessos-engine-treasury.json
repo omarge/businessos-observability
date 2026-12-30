@@ -26,14 +26,14 @@
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant, uri) (rate(spring_data_repository_invocations_seconds_count{job=~\".*treasury.*\", }[5m]))", "legendFormat": "{{tenant}} {{uri}}", "refId": "A"}]
+      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_count{job=~\".*treasury.*\", }[5m]))", "legendFormat": "{{tenant}} {{uri}}", "refId": "A"}]
     },
     {
       "title": "Treasury Latency p95",
       "type": "timeseries",
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "histogram_quantile(0.95, sum by (tenant, le) (rate(spring_data_repository_invocations_seconds_sum{job=~\".*treasury.*\", }[5m])))", "legendFormat": "{{tenant}}", "refId": "A"}],
+      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "{{tenant}}", "refId": "A"}],
       "fieldConfig": {"defaults": {"unit": "s"}}
     },
     {
