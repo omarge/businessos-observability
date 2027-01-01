@@ -1,0 +1,803 @@
+{
+  "uid": "businessos-money-mxn",
+  "title": "BusinessOS Money MXN (UAT)",
+  "description": "Dashboard de dinero MXN: capturas, comisiones, neto, reembolsos, settlements, treasury, reconciliacion y payouts. Fuente autoritativa: PostgreSQL de solo lectura.",
+  "tags": [
+    "businessos",
+    "money",
+    "mxn",
+    "uat"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Monto cobrado MXN",
+      "type": "stat",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(coalesce(sum(amount::numeric),0),2) AS value FROM payment_sandbox_capture_evidence WHERE tenant_id='sandbox-87d01bb967f833e1' AND currency='MXN' AND $__timeFilter(captured_at)",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyMXN",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Capturas",
+      "type": "stat",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*)::bigint AS value FROM payment_sandbox_capture_evidence WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(captured_at)",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Tasa aprobacion Openpay (finalizados) %",
+      "type": "stat",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(100.0 * count(*) FILTER (WHERE status IN ('CAPTURED','REFUNDED')) / NULLIF(count(*) FILTER (WHERE status IN ('CAPTURED','REFUNDED','FAILED')),0),2) AS value FROM payment_attempt WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Numerador: CAPTURED+REFUNDED; denominador: CAPTURED+REFUNDED+FAILED (intentos finalizados). Creamos/fallidos VALIDATION_ERROR no cuentan como autorizacion."
+    },
+    {
+      "id": 4,
+      "title": "Rechazos payment_attempt (FAILED)",
+      "type": "stat",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*)::bigint AS value FROM payment_attempt WHERE tenant_id='sandbox-87d01bb967f833e1' AND status='FAILED' AND $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Comision neta MXN (PLATFORM_FEE_ACCRUED)",
+      "type": "stat",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-subledger"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(coalesce(sum(CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END),0),2) AS value FROM financial_posting p JOIN financial_journal j ON j.id=p.journal_id AND j.tenant_id=p.tenant_id AND j.legal_entity_id=p.legal_entity_id WHERE j.tenant_id='sandbox-87d01bb967f833e1' AND j.legal_entity_id='F11-SYNTHETIC-LEGAL-87d01bb967f833e1' AND p.account='PLATFORM_FEE_ACCRUED' AND $__timeFilter(j.posted_at)",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-subledger"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyMXN",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Neto a merchant MXN (MERCHANT_AVAILABLE)",
+      "type": "stat",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-subledger"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(coalesce(sum(CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END),0),2) AS value FROM financial_posting p JOIN financial_journal j ON j.id=p.journal_id AND j.tenant_id=p.tenant_id AND j.legal_entity_id=p.legal_entity_id WHERE j.tenant_id='sandbox-87d01bb967f833e1' AND j.legal_entity_id='F11-SYNTHETIC-LEGAL-87d01bb967f833e1' AND p.account='MERCHANT_AVAILABLE' AND $__timeFilter(j.posted_at)",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-subledger"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyMXN",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Reembolsos MXN",
+      "type": "stat",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(coalesce(sum(amount::numeric),0),2) AS value FROM payment_sandbox_refund_evidence WHERE tenant_id='sandbox-87d01bb967f833e1' AND currency='MXN' AND $__timeFilter(refunded_at)",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyMXN",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Reembolsos pendientes (claim sin evidencia)",
+      "type": "stat",
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*)::bigint AS value FROM payment_sandbox_refund_claim c WHERE c.tenant_id='sandbox-87d01bb967f833e1' AND NOT EXISTS (SELECT 1 FROM payment_sandbox_refund_evidence e WHERE e.tenant_id=c.tenant_id AND e.provider_refund_id=c.provider_refund_id)",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Claims de reembolso sin evidencia de refund completada; estado actual sin filtro temporal porque la tabla claim no tiene timestamp."
+    },
+    {
+      "id": 9,
+      "title": "Monto cobrado MXN por hora",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('hour', captured_at) AS time, round(sum(amount::numeric),2) AS \"Monto MXN\" FROM payment_sandbox_capture_evidence WHERE tenant_id='sandbox-87d01bb967f833e1' AND currency='MXN' AND $__timeFilter(captured_at) GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyMXN",
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "Monto cobrado MXN por dia",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', captured_at) AS time, round(sum(amount::numeric),2) AS \"Monto MXN\" FROM payment_sandbox_capture_evidence WHERE tenant_id='sandbox-87d01bb967f833e1' AND currency='MXN' AND $__timeFilter(captured_at) GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyMXN",
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "title": "Monto cobrado por merchant",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT merchant_id, round(sum(amount::numeric),2) AS \"Monto MXN\", count(*)::bigint AS \"Capturas\" FROM payment_sandbox_capture_evidence WHERE tenant_id='sandbox-87d01bb967f833e1' AND currency='MXN' AND $__timeFilter(captured_at) GROUP BY merchant_id ORDER BY \"Monto MXN\" DESC",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      }
+    },
+    {
+      "id": 12,
+      "title": "Comision neta y neto merchant por dia",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-subledger"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', j.posted_at) AS time, round(sum(CASE WHEN p.account='PLATFORM_FEE_ACCRUED' THEN CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END ELSE 0 END),2) AS \"Comision neta MXN\", round(sum(CASE WHEN p.account='MERCHANT_AVAILABLE' THEN CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END ELSE 0 END),2) AS \"Neto merchant MXN\" FROM financial_posting p JOIN financial_journal j ON j.id=p.journal_id AND j.tenant_id=p.tenant_id AND j.legal_entity_id=p.legal_entity_id WHERE j.tenant_id='sandbox-87d01bb967f833e1' AND j.legal_entity_id='F11-SYNTHETIC-LEGAL-87d01bb967f833e1' AND p.account IN ('PLATFORM_FEE_ACCRUED','MERCHANT_AVAILABLE') AND $__timeFilter(j.posted_at) GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-subledger"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyMXN",
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "title": "Capturas / intentos por estado",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT status, count(*)::bigint AS \"Intentos\", round(sum(amount::numeric),2) AS \"Monto MXN\" FROM payment_attempt WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(created_at) GROUP BY status ORDER BY status",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      }
+    },
+    {
+      "id": 14,
+      "title": "Reembolsos por dia (monto y conteo)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', refunded_at) AS time, round(sum(amount::numeric),2) AS \"Monto MXN\", count(*)::bigint AS \"Conteo\" FROM payment_sandbox_refund_evidence WHERE tenant_id='sandbox-87d01bb967f833e1' AND currency='MXN' AND $__timeFilter(refunded_at) GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "title": "Settlements por estado",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-settlement"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT status, count(*)::bigint AS \"Settlements\", round(sum(calculated_settlement_amount::numeric),2) AS \"Monto MXN\" FROM settlement WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(cutoff_timestamp) GROUP BY status ORDER BY status",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-settlement"
+      }
+    },
+    {
+      "id": 16,
+      "title": "Settlement outbox por estado",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-settlement"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT status, count(*)::bigint AS \"Total\", min(attempts)::bigint AS \"Min intentos\", max(attempts)::bigint AS \"Max intentos\", round(avg(attempts)::numeric,2) AS \"Prom intentos\" FROM settlement_outbox_delivery WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(created_at) GROUP BY status ORDER BY status",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-settlement"
+      }
+    },
+    {
+      "id": 17,
+      "title": "Treasury pool (verified/reserved/available/shortfall)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-treasury"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT p.total_verified::numeric AS \"Verified MXN\", p.reserved::numeric AS \"Reserved MXN\", (p.total_verified-p.reserved)::numeric AS \"Available MXN\", (SELECT count(*)::bigint FROM liquidity_shortfall s WHERE s.tenant_id=p.tenant_id AND s.legal_entity_id=p.legal_entity_id AND s.active) AS \"Shortfall activo\", p.currency_code AS \"Moneda\", p.updated_at AS \"Actualizado\" FROM liquidity_pool p WHERE p.tenant_id='sandbox-87d01bb967f833e1' AND p.legal_entity_id='F11-SYNTHETIC-LEGAL-87d01bb967f833e1'",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-treasury"
+      }
+    },
+    {
+      "id": 18,
+      "title": "Treasury reservas por estado",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-treasury"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT status, count(*)::bigint AS \"Reservas\", round(sum(amount::numeric),2) AS \"Monto MXN\" FROM liquidity_reservation WHERE tenant_id='sandbox-87d01bb967f833e1' AND legal_entity_id='F11-SYNTHETIC-LEGAL-87d01bb967f833e1' AND $__timeFilter(created_at) GROUP BY status ORDER BY status",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-treasury"
+      }
+    },
+    {
+      "id": 19,
+      "title": "Reconciliacion matches (EXACT vs otros)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 48
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-reconciliation"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT m.status, m.tier, count(*)::bigint AS \"Matches\", round(sum(r.amount_minor)/100.0,2) AS \"Monto MXN\" FROM reconciliation_match m JOIN reconciliation_record r ON r.tenant_id=m.tenant_id AND r.record_id=m.internal_record_id WHERE m.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(r.effective_at) GROUP BY m.status,m.tier ORDER BY m.status,m.tier",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-reconciliation"
+      }
+    },
+    {
+      "id": 20,
+      "title": "Reconciliacion breaks (conteo/delta)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 48
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-reconciliation"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*)::bigint AS \"Breaks\", round(coalesce(sum(b.delta_minor),0)/100.0,2) AS \"Delta MXN\" FROM reconciliation_break b LEFT JOIN reconciliation_run r ON r.tenant_id=b.tenant_id AND r.run_id=b.run_id WHERE b.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(r.created_at)",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-reconciliation"
+      }
+    },
+    {
+      "id": 21,
+      "title": "Payouts pendientes por antiguedad",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 56
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*)::bigint AS \"Payouts totales\", count(*) FILTER (WHERE status NOT IN ('PAID','COMPLETED','CANCELLED'))::bigint AS \"Pendientes\", round(coalesce(max(extract(epoch from (now()-updated_at))/3600),0)::numeric,2) AS \"Antiguedad max horas\" FROM payout WHERE tenant_id='sandbox-87d01bb967f833e1'",
+          "refId": "A"
+        }
+      ],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "description": "Tabla payout contiene 0 filas en UAT al corte; el panel devuelve 0/0/0 real (sin inventar payouts)."
+    },
+    {
+      "id": 22,
+      "title": "IVA / impuestos - NO COMPROBADO",
+      "type": "text",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 56
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "### IVA / impuestos: NO COMPROBADO en datos\n\n- `financial_posting` no tiene cuenta de IVA/impuesto; cuentas observadas: `PROVIDER_RECEIVABLE`, `MERCHANT_PENDING`, `MERCHANT_AVAILABLE`, `PLATFORM_FEE_ACCRUED`, `CHARGEBACK_EXPOSURE`.\n- No hay columnas `iva/tax/vat` en tablas de pagos/subledger/settlement/treasury; `master_account_pricing_type_entry` tiene 0 filas.\n- No se dibuja una serie de IVA inventada. Para habilitarla falta un asiento/cuenta de impuesto o una fuente fiscal real."
+      }
+    },
+    {
+      "id": 23,
+      "title": "Fuente de datos Money",
+      "type": "text",
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 64
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Fuente Money:** PostgreSQL de solo lectura (`bos_grafana_ro`: `default_transaction_read_only=on`, `statement_timeout=15s`, solo `SELECT` en tablas listadas y `pg_read_all_stats`), datasources `bospg-payment`, `bospg-subledger`, `bospg-settlement`, `bospg-treasury`, `bospg-reconciliation`. Motivo: montos, comisiones, neto, reembolsos, estados y breaks no existen como series Prometheus actuales; el exporter PG expone métricas de infraestructura, no el detalle monetario por merchant/estado."
+      }
+    }
+  ]
+}
