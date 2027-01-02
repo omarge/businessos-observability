@@ -8,7 +8,7 @@
     "security",
     "multitenancy"
   ],
-  "timezone": "browser",
+  "timezone": "America/Mexico_City",
   "schemaVersion": 39,
   "refresh": "30s",
   "templating": {
@@ -212,5 +212,6 @@
   "time": {
     "from": "now-30d",
     "to": "now"
-  }
+  },
+  "locale": "es-MX"
 }

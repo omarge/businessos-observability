@@ -3,7 +3,8 @@
 # Download the agent once:
 #   curl -L -o opentelemetry-javaagent.jar https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar
 
-export JAVA_TOOL_OPTIONS="-javaagent:/opt/otel/opentelemetry-javaagent.jar"
+export TZ="America/Mexico_City"
+export JAVA_TOOL_OPTIONS="-javaagent:/opt/otel/opentelemetry-javaagent.jar -Duser.timezone=America/Mexico_City -Duser.language=es -Duser.country=MX"
 export OTEL_SERVICE_NAME="${ENGINE_NAME:-payment-engine}"
 export OTEL_EXPORTER_OTLP_ENDPOINT="http://otel-collector:4317"
 export OTEL_EXPORTER_OTLP_PROTOCOL="grpc"

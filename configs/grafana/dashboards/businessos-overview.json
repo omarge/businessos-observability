@@ -4,7 +4,7 @@
   "tags": [
     "businessos"
   ],
-  "timezone": "browser",
+  "timezone": "America/Mexico_City",
   "schemaVersion": 38,
   "refresh": "30s",
   "panels": [
@@ -169,5 +169,6 @@
   "time": {
     "from": "now-30d",
     "to": "now"
-  }
+  },
+  "locale": "es-MX"
 }

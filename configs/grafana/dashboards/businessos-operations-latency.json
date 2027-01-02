@@ -8,7 +8,7 @@
     "latency",
     "uat"
   ],
-  "timezone": "browser",
+  "timezone": "America/Mexico_City",
   "schemaVersion": 39,
   "refresh": "30s",
   "time": {
@@ -914,5 +914,6 @@
       },
       "description": "Reintentos/leases/backoff reales disponibles en metricas. Backoff por next_attempt_at se inspecciona en las tablas DB de outbox (Settlement/Treasury/Fraud) mostradas al lado."
     }
-  ]
+  ],
+  "locale": "es-MX"
 }

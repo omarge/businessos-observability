@@ -69,5 +69,7 @@
   "time": {
     "from": "now-30d",
     "to": "now"
-  }
+  },
+  "timezone": "America/Mexico_City",
+  "locale": "es-MX"
 }

@@ -124,6 +124,7 @@ Otras reglas del archivo (`security_denied`, `*_latency:p95`, `http_error_ratio`
 - Labels reales en Loki: **`container`**, `service`, `service_name`. **No hay label `job`** y los logs llegan en texto plano (no JSON): consultar con `{container="businessos-r23-uat-payment"}` y filtrar con regex (`|~ "(?i)error|exception"`), sin `| json`.
 - Config de Loki: schema **tsdb v13** (Loki 3.x). La config 2.x (boltdb-shipper v11) no arranca en Loki 3.
 - Uso: Grafana → Explore → Loki, o dashboard *Errors & Logs*.
+- **Hora y locale de logs (UAT):** logs de engines en `America/Mexico_City` y locale `es-MX` por configuración (Logback en Spring Boot; JVM/SimpleLogger en aggregator), sin cambios de código y manteniendo PostgreSQL en UTC. En engines Spring Boot se agrega el archivo real de configtree `logging.pattern.dateformat` con `yyyy-MM-dd'T'HH:mm:ss.SSSXXX, America/Mexico_City, es-MX` (Logback `DateConverter` acepta patrón, zona y locale; la propiedad existe en Spring Boot). El aggregator (SLF4J SimpleLogger, sin configtree) usa en su contenedor `TZ=America/Mexico_City` y `JAVA_TOOL_OPTIONS` con `-Duser.timezone=America/Mexico_City -Duser.language=es -Duser.country=MX -Dorg.slf4j.simpleLogger.showDateTime=true -Dorg.slf4j.simpleLogger.dateTimeFormat="yyyy-MM-dd'T'HH:mm:ss.SSSXXX"`. Los dashboards de Grafana llevan `timezone: America/Mexico_City` y `locale: es-MX` versionados en `configs/grafana/dashboards/`.
 
 ## 4. Trazas (OTel + Tempo)
 
