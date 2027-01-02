@@ -8,7 +8,7 @@
     "mxn",
     "uat"
   ],
-  "timezone": "browser",
+  "timezone": "America/Mexico_City",
   "schemaVersion": 39,
   "refresh": "30s",
   "time": {
@@ -1229,5 +1229,6 @@
         "textMode": "auto"
       }
     }
-  ]
+  ],
+  "locale": "es-MX"
 }

@@ -9,7 +9,7 @@
     "kafka",
     "uat"
   ],
-  "timezone": "browser",
+  "timezone": "America/Mexico_City",
   "schemaVersion": 39,
   "refresh": "30s",
   "time": {
@@ -659,5 +659,6 @@
         "overrides": []
       }
     }
-  ]
+  ],
+  "locale": "es-MX"
 }

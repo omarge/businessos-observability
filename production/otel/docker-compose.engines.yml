@@ -7,6 +7,8 @@ services:
   payment-engine:
     image: businessos-payment-engine:latest
     environment:
+      TZ: America/Mexico_City
+      JAVA_TOOL_OPTIONS: -Duser.timezone=America/Mexico_City -Duser.language=es -Duser.country=MX
       OTEL_SERVICE_NAME: payment-engine
       OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local,engine=payment
     ports:
@@ -17,6 +19,8 @@ services:
   fraud-engine:
     image: businessos-fraud-engine:latest
     environment:
+      TZ: America/Mexico_City
+      JAVA_TOOL_OPTIONS: -Duser.timezone=America/Mexico_City -Duser.language=es -Duser.country=MX
       OTEL_SERVICE_NAME: fraud-engine
       OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local,engine=fraud
     ports:
@@ -27,6 +31,8 @@ services:
   treasury-liquidity-engine:
     image: businessos-treasury-liquidity-engine:latest
     environment:
+      TZ: America/Mexico_City
+      JAVA_TOOL_OPTIONS: -Duser.timezone=America/Mexico_City -Duser.language=es -Duser.country=MX
       OTEL_SERVICE_NAME: treasury-liquidity-engine
       OTEL_RESOURCE_ATTRIBUTES: deployment.environment=local,engine=treasury
     ports:
