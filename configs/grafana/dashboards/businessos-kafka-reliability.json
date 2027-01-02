@@ -1,70 +1,150 @@
 {
   "uid": "businessos-kafka-reliability",
   "title": "BusinessOS Kafka & Reliability (Multi-Tenant)",
-  "tags": ["businessos", "kafka", "reliability", "outbox", "multitenancy"],
+  "tags": [
+    "businessos",
+    "kafka",
+    "reliability",
+    "outbox",
+    "multitenancy"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "templating": {
     "list": [
       {
-        "name": "tenant",
-        "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(kafka_consumergroup_lag, tenant)",
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2
-      },
-      {
         "name": "topic",
         "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
         "query": "label_values(kafka_consumergroup_lag, topic)",
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
-        "refresh": 2
+        "refresh": 2,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       }
     ]
   },
   "panels": [
     {
-      "title": "Outbox Pending by Tenant",
+      "title": "Kafka Consumer Lag (sum by group/topic)",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (kafka_consumergroup_lag{})", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag_sum)",
+          "refId": "A",
+          "legendFormat": "{{consumergroup}} / {{topic}}"
+        }
+      ],
+      "description": "Lag real de Kafka por consumer group y topic (kafka_consumergroup_lag_sum). Prometheus/kafka-exporter no tiene label tenant; se corrigió título y leyenda."
     },
     {
-      "title": "Inbox Processed Rate",
+      "title": "Kafka Listener Rate by Engine",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_kafka_listener_seconds_count{}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(spring_kafka_listener_seconds_count[5m]))",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "description": "Tasa real de listeners Kafka por job."
     },
     {
       "title": "Kafka Consumer Lag by Topic/Group",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 8},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (topic, consumergroup) (kafka_consumergroup_lag{topic=~\"$topic\"})", "legendFormat": "{{topic}} / {{consumergroup}}", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (topic, consumergroup) (kafka_consumergroup_lag{topic=~\"$topic\"})",
+          "legendFormat": "{{topic}} / {{consumergroup}}",
+          "refId": "A"
+        }
+      ]
     },
     {
       "title": "Quarantine Events",
       "type": "timeseries",
-      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 16},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant, reason) (rate(businessos_master_account_chargebacks_needs_review{}[5m]))", "legendFormat": "{{tenant}} - {{reason}}", "refId": "A"}]
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(businessos_integration_outbox_quarantined_total[5m]))",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "description": "Métrica real de outbox quarantined del Aggregator (antes usaba chargebacks_needs_review con labels tenant/reason inexistentes)."
     },
     {
       "title": "Reconciliation Breaks",
       "type": "timeseries",
-      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 16},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(businessos_reconciliation_break_total{}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(businessos_reconciliation_break_total{job=\"businessos-reconciliation\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "description": "Breaks reales del job businessos-reconciliation; sin label tenant."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

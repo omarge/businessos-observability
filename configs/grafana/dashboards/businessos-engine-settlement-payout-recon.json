@@ -1,53 +1,413 @@
 {
   "uid": "businessos-settlement-payout-recon",
   "title": "Settlement / Payout / Reconciliation (Multi-Tenant)",
-  "tags": ["businessos", "settlement", "payout", "reconciliation", "multitenancy"],
+  "tags": [
+    "businessos",
+    "settlement",
+    "payout",
+    "reconciliation",
+    "multitenancy"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "templating": {
-    "list": [
-      {
-        "name": "tenant",
-        "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(businessos_reconciliation_break_total, tenant)",
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
-      "title": "Reconciliation Breaks by Tenant",
-      "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(businessos_reconciliation_break_total{}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "id": 1,
+      "title": "Settlement por merchant y estado (DB)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-settlement"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-settlement"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT merchant_id AS \"Merchant\", status AS \"Estado\",\n       count(*)::bigint AS \"Settlements\",\n       round(sum(calculated_settlement_amount)::numeric,2) AS \"Monto MXN\",\n       max(cutoff_timestamp) AS \"Último cutoff\",\n       min(cutoff_timestamp) AS \"Primer cutoff\"\nFROM settlement\nWHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(cutoff_timestamp)\nGROUP BY 1,2\nORDER BY max(cutoff_timestamp) DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Settlement real por merchant y estado desde settlement_engine (solo lectura); ordenado por último cutoff descendente.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Monto MXN"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyMXN"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "title": "Pending Reconciliation Reports",
-      "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (businessos_reconciliation_pending_total{})", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "id": 2,
+      "title": "Settlement outbox por merchant y estado (DB)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-settlement"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-settlement"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT s.merchant_id AS \"Merchant\", d.status AS \"Estado\",\n       count(*)::bigint AS \"Total\", max(d.attempts)::bigint AS \"Max intentos\",\n       min(d.created_at) AS \"Más antiguo\", max(d.created_at) AS \"Último evento\"\nFROM settlement_outbox_delivery d\nLEFT JOIN settlement s ON s.tenant_id=d.tenant_id AND s.settlement_id=d.settlement_id\nWHERE d.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(d.created_at)\nGROUP BY 1,2\nORDER BY max(d.created_at) DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Outbox de settlement real por merchant y estado; incluye DEAD históricos; ordenado por último evento descendente.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      }
     },
     {
-      "title": "Outbox Pending (Settlement/Payout)",
-      "type": "timeseries",
-      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 8},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job, tenant) (kafka_consumergroup_lag{job=~\"settlement.*|payout.*\", })", "legendFormat": "{{job}} {{tenant}}", "refId": "A"}]
+      "id": 3,
+      "title": "Payout VALIDATED por merchant y antigüedad (DB)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payout"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payout"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT tenant_id::text AS \"Tenant\", merchant_id::text AS \"Merchant\", status AS \"Estado\",\n       count(*)::bigint AS \"Payouts\",\n       round(sum(amount)::numeric,2) AS \"Monto MXN\",\n       max(created_at) AS \"Último payout\",\n       min(created_at) AS \"Más antiguo\",\n       round(max(extract(epoch from (now()-created_at))/3600.0)::numeric,2) AS \"Antigüedad max (h)\"\nFROM payout\nWHERE $__timeFilter(created_at)\nGROUP BY 1,2,3\nORDER BY max(created_at) DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Payout Engine nuevo: obligaciones VALIDATED reales por merchant desde payout.payout (bospg-payout, solo lectura), con antigüedad en horas. Reemplaza el panel que consultaba payment_engine.payout legacy vacía (0 filas).",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Monto MXN"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyMXN"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
     },
     {
-      "title": "Settlement / Payout / Recon Errors",
+      "id": 4,
+      "title": "Payout outbox por merchant (DB)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payout"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payout"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT p.merchant_id::text AS \"Merchant\", o.published AS \"Publicado\",\n       count(*)::bigint AS \"Eventos\", min(o.occurred_at) AS \"Más antiguo\", max(o.occurred_at) AS \"Último evento\"\nFROM payout_outbox o\nJOIN payout p ON p.payout_id=o.payout_id AND p.tenant_id=o.tenant_id\nWHERE $__timeFilter(o.occurred_at)\nGROUP BY 1,2\nORDER BY max(o.occurred_at) DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Outbox real del Payout Engine por merchant; ordenado por último evento descendente. Al corte 271 eventos PayoutValidated con published=false.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Reconciliation matches por estado/tier (DB)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-reconciliation"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-reconciliation"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT m.status AS \"Estado\", m.tier AS \"Tier\",\n       count(*)::bigint AS \"Matches\",\n       round(sum(r.amount_minor)/100.0,2) AS \"Monto MXN\",\n       max(r.effective_at) AS \"Último match\"\nFROM reconciliation_match m\nJOIN reconciliation_record r ON r.tenant_id=m.tenant_id AND r.record_id=m.internal_record_id\nWHERE m.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(r.effective_at)\nGROUP BY 1,2\nORDER BY max(r.effective_at) DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Matches reales desde reconciliation_engine (solo lectura), ordenados por último match descendente. reconciliation_record.merchant_id y reconciliation_run.scope_merchant_id están NULL en los datos persistidos: no se inventa atribución merchant; el desglose por merchant de pagos está en Payment Engine.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Monto MXN"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyMXN"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "title": "Reconciliation runs por estado (DB)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-reconciliation"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-reconciliation"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(scope_merchant_id,'(no persistido)') AS \"Merchant\",\n       status AS \"Estado\", count(*)::bigint AS \"Runs\",\n       min(created_at) AS \"Primer run\", max(created_at) AS \"Último run\"\nFROM reconciliation_run\nWHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(created_at)\nGROUP BY 1,2\nORDER BY max(created_at) DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Runs reales de reconciliation_engine ordenados por último run descendente. merchant no persistido en scope_merchant_id (NULL) se muestra explícitamente sin inventar.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Reconciliation Breaks (DB; real 0)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-reconciliation"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-reconciliation"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*)::bigint AS \"Breaks\",\n       round(coalesce(sum(b.delta_minor),0)/100.0,2) AS \"Delta MXN\",\n       max(r.created_at) AS \"Último run\"\nFROM reconciliation_break b\nLEFT JOIN reconciliation_run r ON r.tenant_id=b.tenant_id AND r.run_id=b.run_id\nWHERE b.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(r.created_at)",
+          "refId": "A"
+        }
+      ],
+      "description": "Agregado real de breaks (0 al corte) y delta; no es una tabla vacía: devuelve la fila 0. reconciliation_match tiene 298 CONFIRMED/EXACT y 0 breaks.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Delta MXN"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyMXN"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "title": "Settlement / Payout Events Rate (Prometheus, global)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(businessos_settlement_completed_total{job=\"businessos-settlement\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "settlement completed"
+        },
+        {
+          "expr": "sum(rate(businessos_settlement_failed_total{job=\"businessos-settlement\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "settlement failed"
+        },
+        {
+          "expr": "sum(rate(businessos_payout_initiated_total{job=\"businessos-payout\"}[5m]))",
+          "refId": "C",
+          "legendFormat": "payout initiated"
+        },
+        {
+          "expr": "sum(rate(businessos_payout_completed_total{job=\"businessos-payout\"}[5m]))",
+          "refId": "D",
+          "legendFormat": "payout completed"
+        },
+        {
+          "expr": "sum(rate(businessos_payout_failed_total{job=\"businessos-payout\"}[5m]))",
+          "refId": "E",
+          "legendFormat": "payout failed"
+        }
+      ],
+      "description": "Métricas reales de settlement y payout (job businessos-settlement/businessos-payout; payout se añadió al scrape UAT). Prometheus no tiene labels tenant/merchant; el desglose por merchant está en los paneles DB.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "Settlement / Payout / Recon Errors (Logs)",
       "type": "logs",
-      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 14},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{container=~\"businessos-r23-uat-.*(settlement|payout|reconciliation).*\"} |~ \"(?i)error|warn|exception|fail\"", "refId": "A"}]
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "{container=~\"businessos-r23-uat-(settlement|payout|reconciliation)\"} |~ \"(?i)error|warn|exception|fail\"",
+          "refId": "A"
+        }
+      ],
+      "description": "Logs reales de los tres contenedores en Loki; ordenados del más reciente al más viejo."
     }
-  ]
+  ],
+  "description": "Settlement, Payout y Reconciliation: datos reales por merchant desde PostgreSQL solo lectura (bospg-settlement, bospg-payout, bospg-reconciliation) y métricas Prometheus corregidas.",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

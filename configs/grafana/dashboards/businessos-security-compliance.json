@@ -1,97 +1,285 @@
 {
   "uid": "businessos-security-compliance",
   "title": "Security & Compliance (Multi-Tenant)",
-  "tags": ["businessos", "security", "compliance", "multitenancy", "audit"],
+  "tags": [
+    "businessos",
+    "security",
+    "compliance",
+    "multitenancy",
+    "audit"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "templating": {
-    "list": [
-      {
-        "name": "tenant",
-        "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(businessos_fraud_declined_total, tenant)",
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2
-      },
-      {
-        "name": "engine",
-        "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(businessos_fraud_declined_total, job)",
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
-      "title": "Security Denials (5m)",
+      "id": 1,
+      "title": "Security Auth Allows (5m)",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum(rate(businessos_fraud_declined_total{ job=~\"$engine\"}[5m]))", "refId": "A"}],
-      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.1}, {"color": "red", "value": 1}]}}}
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"true\"}[5m]))",
+          "refId": "A"
+        }
+      ],
+      "description": "Decisiones permitidas observadas por Spring Security en Security Engine (métrica real); increase 5m.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     },
     {
-      "title": "Security Allowed (5m)",
+      "id": 2,
+      "title": "Security Authorization Denials (5m)",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum(rate(businessos_fraud_approved_total{ job=~\"$engine\"}[5m]))", "refId": "A"}]
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"false\"}[5m])) or on() vector(0)",
+          "refId": "A"
+        }
+      ],
+      "description": "Denegaciones observadas en Spring Security = 0 (sin serie decision=false). Verificado en DB: 2495 delegated authority ALLOW y 0 DENY; 40 audit de registro de credenciales. Antes se usaba fraud_declined_total, incorrecto.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     },
     {
+      "id": 3,
       "title": "Denial Rate %",
       "type": "gauge",
-      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "100 * sum(rate(businessos_fraud_declined_total{ job=~\"$engine\"}[5m])) / clamp_min(sum(rate(businessos_fraud_approved_total{ job=~\"$engine\"}[5m])) + sum(rate(businessos_fraud_declined_total{ job=~\"$engine\"}[5m])), 0.001)", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "percent", "max": 100, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 5}, {"color": "red", "value": 20}]}}}
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "100 * (sum(increase(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"false\"}[5m])) or on() vector(0)) / clamp_min(sum(increase(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"true\"}[5m])), 0.001)",
+          "refId": "A"
+        }
+      ],
+      "description": "Tasa de denegaciones real de Spring Security (0/permisos); no fraud declines.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2
+        },
+        "overrides": []
+      }
     },
     {
+      "id": 4,
       "title": "Quarantine Events (5m)",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum(rate(businessos_master_account_chargebacks_needs_review{}[5m]))", "refId": "A"}]
-    },
-    {
-      "title": "Security Decisions by Tenant",
-      "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum by (job) (rate(businessos_fraud_approved_total{ job=~\"$engine\"}[5m]))", "legendFormat": "allowed {{tenant}}", "refId": "A"},
-        {"expr": "sum by (job) (rate(businessos_fraud_declined_total{ job=~\"$engine\"}[5m]))", "legendFormat": "denied {{tenant}}", "refId": "B"}
-      ]
+        {
+          "expr": "sum(increase(businessos_integration_outbox_quarantined_total[5m]))",
+          "refId": "A"
+        }
+      ],
+      "description": "Eventos reales de outbox quarantined del Aggregator (0 al corte). Se corrigió: antes usaba chargebacks_needs_review con labels tenant/reason inexistentes.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     },
     {
-      "title": "Denials by Reason / Engine",
+      "id": 5,
+      "title": "Security Authorizations by Decision",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (reason, job) (rate(businessos_fraud_declined_total{ job=~\"$engine\"}[5m]))", "legendFormat": "{{reason}} {{job}}", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"true\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "allowed"
+        },
+        {
+          "expr": "sum by (job) (rate(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"false\"}[5m])) or on() vector(0)",
+          "refId": "B",
+          "legendFormat": "denied (0 sin serie)"
+        }
+      ],
+      "description": "Decisiones reales de Spring Security del job businessos-security."
     },
     {
-      "title": "Compliance: Auth Failures & Policy Violations (Logs)",
+      "id": 6,
+      "title": "Auth Failures by Type (Security)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (authentication_failure_type) (rate(spring_security_authentications_seconds_count{job=\"businessos-security\",authentication_failure_type!=\"n/a\"}[5m])) or on() vector(0)",
+          "refId": "A",
+          "legendFormat": "{{authentication_failure_type}}"
+        }
+      ],
+      "description": "Fallos de autenticación reales por tipo; sin serie de fallo se muestra 0 (no se inventa reason)."
+    },
+    {
+      "id": 7,
+      "title": "Compliance: Engine Policy / Audit / Error Logs",
       "type": "logs",
-      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 12},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{container=~\"businessos-r23-uat-.*\"} |~ \"(?i)denied|unauthorized|forbidden|policy|compliance|audit|quarantine|tenant mismatch\"", "refId": "A"}],
-      "options": {"showTime": true, "showLabels": true}
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "{container=~\"businessos-r23-uat-(aggregator|chargeback|fraud|merchant|payment|payout|reconciliation|routing|security|settlement|subledger|treasury)\"} |~ \"(?i)denied|unauthorized|forbidden|policy|compliance|audit|quarantine|tenant mismatch|error|warn\"",
+          "refId": "A"
+        }
+      ],
+      "description": "Logs reales de engines en Loki, ordenados por más reciente; se excluyen postgres/temporal/exporter para no mezclar ruido de infra."
     },
     {
-      "title": "Security Alerts (Prometheus)",
-      "type": "timeseries",
-      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 22},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "up{alertname=~\"Security.*|Compliance.*\"}", "legendFormat": "{{alertname}} {{severity}}", "refId": "A"}]
+      "id": 8,
+      "title": "Security / Compliance Active Alerts",
+      "type": "stat",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(ALERTS{alertstate=\"firing\", alertname=~\"Security.*|Compliance.*\"}) or vector(0)",
+          "refId": "A"
+        }
+      ],
+      "description": "Alertas firing reales en Prometheus para el patrón Security/Compliance (0 al corte; receptores vacíos por orden del usuario). Corregido: up{alertname=~...} no existe.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

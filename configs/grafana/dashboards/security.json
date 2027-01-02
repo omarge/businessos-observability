@@ -1,26 +1,73 @@
 {
   "title": "Security Decisions",
   "uid": "businessos-security",
-  "tags": ["businessos", "security"],
+  "tags": [
+    "businessos",
+    "security"
+  ],
   "panels": [
     {
-      "title": "Allowed vs Denied",
+      "title": "Security Active Allows vs Denies",
       "type": "timeseries",
       "targets": [
-        { "expr": "rate(businessos_fraud_approved_total[5m])", "legendFormat": "allowed", "refId": "A" },
-        { "expr": "rate(businessos_fraud_declined_total[5m])", "legendFormat": "denied", "refId": "B" }
+        {
+          "expr": "sum(rate(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"true\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "allowed"
+        },
+        {
+          "expr": "sum(rate(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"false\"}[5m])) or on() vector(0)",
+          "refId": "B",
+          "legendFormat": "denied (0 sin serie)"
+        }
       ],
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Decisiones reales de Spring Security del Security Engine (DB: 2495 ALLOW, 0 DENY). Antes usaba fraud metrics con etiquetas allowed/denied."
     },
     {
-      "title": "Denial Reasons",
+      "title": "Security Failure / Degraded Signals",
       "type": "timeseries",
       "targets": [
-        { "expr": "rate(businessos_master_account_snapshot_read_failures_total[5m])", "legendFormat": "tenant_mismatch", "refId": "A" },
-        { "expr": "rate(logback_events_total[5m])", "legendFormat": "producer_rejected", "refId": "B" },
-        { "expr": "rate(logback_events_total[5m])", "legendFormat": "consumer_rejected", "refId": "C" }
+        {
+          "expr": "sum by (authentication_failure_type) (rate(spring_security_authentications_seconds_count{job=\"businessos-security\",authentication_failure_type!=\"n/a\"}[5m])) or on() vector(0)",
+          "refId": "A",
+          "legendFormat": "auth failure"
+        },
+        {
+          "expr": "max by (job) (security_audit_durability_degraded{job=\"businessos-security\"})",
+          "refId": "B",
+          "legendFormat": "audit degraded"
+        },
+        {
+          "expr": "sum(rate(businessos_integration_security_tenant_mismatch_total[5m]))",
+          "refId": "C",
+          "legendFormat": "tenant mismatch"
+        }
       ],
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Señales reales de fallo/degradado de Security/Aggregator; se reemplazaron logback_events_total duplicados."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

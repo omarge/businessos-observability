@@ -1,39 +1,121 @@
 {
   "title": "Reliability (Outbox/Inbox)",
   "uid": "businessos-reliability",
-  "tags": ["businessos", "reliability"],
+  "tags": [
+    "businessos",
+    "reliability"
+  ],
   "timezone": "browser",
   "schemaVersion": 38,
   "panels": [
     {
       "title": "Outbox Published Rate",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(spring_kafka_template_seconds_count[5m])", "refId": "A" }],
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+      "targets": [
+        {
+          "expr": "sum(rate(businessos_integration_outbox_published_total[5m]))",
+          "refId": "A",
+          "legendFormat": "outbox published"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Eventos publicados reales del outbox del Aggregator."
     },
     {
       "title": "Outbox Quarantined / Retries",
       "type": "timeseries",
       "targets": [
-        { "expr": "rate(logback_events_total[5m])", "legendFormat": "quarantined", "refId": "A" },
-        { "expr": "rate(logback_events_total[5m])", "legendFormat": "retries", "refId": "B" }
+        {
+          "expr": "sum(rate(businessos_integration_outbox_quarantined_total[5m]))",
+          "refId": "A",
+          "legendFormat": "quarantined"
+        },
+        {
+          "expr": "sum(rate(businessos_integration_outbox_retries_total[5m]))",
+          "refId": "B",
+          "legendFormat": "retries"
+        }
       ],
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Quarantined y retries reales del outbox del Aggregator; antes ambos usaban logback_events_total."
     },
     {
-      "title": "Inbox Applied / Conflict",
+      "title": "Kafka Listener Rate / Consumer Rejected",
       "type": "timeseries",
       "targets": [
-        { "expr": "rate(spring_kafka_listener_seconds_count[5m])", "legendFormat": "applied", "refId": "A" },
-        { "expr": "rate(logback_events_total[5m])", "legendFormat": "conflict", "refId": "B" }
+        {
+          "expr": "sum(rate(spring_kafka_listener_seconds_count[5m]))",
+          "refId": "A",
+          "legendFormat": "listener rate"
+        },
+        {
+          "expr": "sum(rate(businessos_integration_security_consumer_rejected_total[5m]))",
+          "refId": "B",
+          "legendFormat": "consumer rejected"
+        }
       ],
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 }
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Listener Kafka real y consumer rejected real del Aggregator; no hay métrica de inbox conflict separada."
     },
     {
-      "title": "Relay Publish Latency",
+      "title": "Kafka Template Publish Avg Latency",
       "type": "timeseries",
-      "targets": [{ "expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "refId": "A" }],
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 }
+      "targets": [
+        {
+          "expr": "sum(rate(spring_kafka_template_seconds_sum[5m])) / clamp_min(sum(rate(spring_kafka_template_seconds_count[5m])), 0.001)",
+          "refId": "A",
+          "legendFormat": "avg s"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 4
+        },
+        "overrides": []
+      },
+      "description": "Promedio real de latencia de plantilla Kafka; no es latencia de relay específica."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

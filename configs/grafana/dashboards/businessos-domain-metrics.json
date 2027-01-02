@@ -1,10 +1,14 @@
 {
   "uid": "businessos-domain-metrics",
   "title": "BusinessOS Domain Metrics (All Engines)",
-  "tags": ["businessos", "domain", "micrometer", "engines"],
+  "tags": [
+    "businessos",
+    "domain",
+    "micrometer",
+    "engines"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
   "refresh": "30s",
   "templating": {
     "list": [
@@ -12,18 +16,52 @@
         "name": "engine",
         "type": "custom",
         "options": [
-          {"text": "All", "value": ".*", "selected": true},
-          {"text": "Payment", "value": "payment"},
-          {"text": "Settlement", "value": "settlement"},
-          {"text": "Payout", "value": "payout"},
-          {"text": "Reconciliation", "value": "reconciliation"},
-          {"text": "Fraud", "value": "fraud"},
-          {"text": "Merchant", "value": "merchant"},
-          {"text": "Chargeback", "value": "chargeback"},
-          {"text": "Security", "value": "security"},
-          {"text": "Treasury", "value": "treasury"}
+          {
+            "text": "All",
+            "value": ".*",
+            "selected": true
+          },
+          {
+            "text": "Payment",
+            "value": "payment"
+          },
+          {
+            "text": "Settlement",
+            "value": "settlement"
+          },
+          {
+            "text": "Payout",
+            "value": "payout"
+          },
+          {
+            "text": "Reconciliation",
+            "value": "reconciliation"
+          },
+          {
+            "text": "Fraud",
+            "value": "fraud"
+          },
+          {
+            "text": "Merchant",
+            "value": "merchant"
+          },
+          {
+            "text": "Chargeback",
+            "value": "chargeback"
+          },
+          {
+            "text": "Security",
+            "value": "security"
+          },
+          {
+            "text": "Treasury",
+            "value": "treasury"
+          }
         ],
-        "current": {"text": "All", "value": ".*"}
+        "current": {
+          "text": "All",
+          "value": ".*"
+        }
       }
     ]
   },
@@ -31,112 +69,326 @@
     {
       "title": "Payment Outcomes",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum(rate(businessos_payment_authorized_total{}[5m]))", "legendFormat": "authorized", "refId": "A"},
-        {"expr": "sum(rate(businessos_payment_captured_total{}[5m]))", "legendFormat": "captured", "refId": "B"},
-        {"expr": "sum(rate(businessos_payment_failed_total{}[5m]))", "legendFormat": "failed", "refId": "C"},
-        {"expr": "sum(rate(businessos_payment_refunded_total{}[5m]))", "legendFormat": "refunded", "refId": "D"}
+        {
+          "expr": "sum(rate(businessos_payment_authorized_total{}[5m]))",
+          "legendFormat": "authorized",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(businessos_payment_captured_total{}[5m]))",
+          "legendFormat": "captured",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(businessos_payment_failed_total{}[5m]))",
+          "legendFormat": "failed",
+          "refId": "C"
+        },
+        {
+          "expr": "sum(rate(businessos_payment_refunded_total{}[5m]))",
+          "legendFormat": "refunded",
+          "refId": "D"
+        }
       ]
     },
     {
       "title": "Fraud Decisions",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum(rate(businessos_fraud_approved_total{}[5m]))", "legendFormat": "approved", "refId": "A"},
-        {"expr": "sum(rate(businessos_fraud_declined_total{}[5m]))", "legendFormat": "declined", "refId": "B"},
-        {"expr": "sum(rate(businessos_fraud_review_total{}[5m]))", "legendFormat": "review", "refId": "C"}
+        {
+          "expr": "sum(rate(businessos_fraud_approved_total{}[5m]))",
+          "legendFormat": "approved",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(businessos_fraud_declined_total{}[5m]))",
+          "legendFormat": "declined",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(businessos_fraud_review_total{}[5m]))",
+          "legendFormat": "review",
+          "refId": "C"
+        }
       ]
     },
     {
       "title": "Settlement / Payout",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum(rate(businessos_settlement_completed_total{}[5m]))", "legendFormat": "settlement completed", "refId": "A"},
-        {"expr": "sum(rate(businessos_settlement_failed_total{}[5m]))", "legendFormat": "settlement failed", "refId": "B"},
-        {"expr": "sum(rate(businessos_settlement_completed_total{}[5m]))", "legendFormat": "payout completed", "refId": "C"},
-        {"expr": "sum(rate(businessos_payout_failed_total{}[5m]))", "legendFormat": "payout failed", "refId": "D"}
-      ]
+        {
+          "expr": "sum(rate(businessos_settlement_completed_total{job=\"businessos-settlement\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "settlement completed"
+        },
+        {
+          "expr": "sum(rate(businessos_settlement_failed_total{job=\"businessos-settlement\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "settlement failed"
+        },
+        {
+          "expr": "sum(rate(businessos_payout_completed_total{job=\"businessos-payout\"}[5m]))",
+          "refId": "C",
+          "legendFormat": "payout completed"
+        },
+        {
+          "expr": "sum(rate(businessos_payout_failed_total{job=\"businessos-payout\"}[5m]))",
+          "refId": "D",
+          "legendFormat": "payout failed"
+        }
+      ],
+      "description": "Corregido: payout completed ya no duplica settlement completed; usa businessos_payout_completed_total real (scrape businessos-payout añadido)."
     },
     {
       "title": "Reconciliation & Chargeback",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum(rate(businessos_reconciliation_matched_total{}[5m]))", "legendFormat": "recon matched", "refId": "A"},
-        {"expr": "sum(rate(businessos_reconciliation_break_total{}[5m]))", "legendFormat": "recon break", "refId": "B"},
-        {"expr": "sum(rate(businessos_chargeback_opened_total{}[5m]))", "legendFormat": "chargeback opened", "refId": "C"},
-        {"expr": "sum(rate(businessos_chargeback_won_total{}[5m]))", "legendFormat": "chargeback won", "refId": "D"},
-        {"expr": "sum(rate(businessos_chargeback_lost_total{}[5m]))", "legendFormat": "chargeback lost", "refId": "E"}
+        {
+          "expr": "sum(rate(businessos_reconciliation_matched_total{}[5m]))",
+          "legendFormat": "recon matched",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(businessos_reconciliation_break_total{}[5m]))",
+          "legendFormat": "recon break",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(businessos_chargeback_opened_total{}[5m]))",
+          "legendFormat": "chargeback opened",
+          "refId": "C"
+        },
+        {
+          "expr": "sum(rate(businessos_chargeback_won_total{}[5m]))",
+          "legendFormat": "chargeback won",
+          "refId": "D"
+        },
+        {
+          "expr": "sum(rate(businessos_chargeback_lost_total{}[5m]))",
+          "legendFormat": "chargeback lost",
+          "refId": "E"
+        }
       ]
     },
     {
       "title": "Liquidity Reservations",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum(rate(businessos_treasury_liquidity_reservation_created_total[5m]))", "legendFormat": "created", "refId": "A"},
-        {"expr": "sum(rate(businessos_treasury_liquidity_reservation_released_total[5m]))", "legendFormat": "released", "refId": "B"},
-        {"expr": "sum(rate(businessos_treasury_liquidity_reservation_expired_total[5m]))", "legendFormat": "expired", "refId": "C"},
-        {"expr": "sum(rate(businessos_treasury_liquidity_reservation_failed_total[5m]))", "legendFormat": "failed", "refId": "D"}
-      ]
+        {
+          "expr": "sum(rate(businessos_treasury_liquidity_reservation_total[5m]))",
+          "legendFormat": "created",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(businessos_treasury_liquidity_reservation_released_total[5m]))",
+          "legendFormat": "released",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(businessos_treasury_liquidity_reservation_expired_total[5m]))",
+          "legendFormat": "expired",
+          "refId": "C"
+        },
+        {
+          "expr": "sum(rate(businessos_treasury_liquidity_reservation_failed_total[5m]))",
+          "legendFormat": "failed",
+          "refId": "D"
+        }
+      ],
+      "description": "Corregido: la métrica real es businessos_treasury_liquidity_reservation_total (no existía ..._created_total)."
     },
     {
       "title": "Liquidity Funding & Position",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum(rate(businessos_treasury_liquidity_funding_planned_total[5m]))", "legendFormat": "funding planned", "refId": "A"},
-        {"expr": "sum(rate(businessos_treasury_liquidity_funding_executed_total[5m]))", "legendFormat": "funding executed", "refId": "B"},
-        {"expr": "sum(rate(businessos_treasury_liquidity_funding_failed_total[5m]))", "legendFormat": "funding failed", "refId": "C"},
-        {"expr": "sum(rate(businessos_treasury_liquidity_position_updated_total[5m]))", "legendFormat": "position updated", "refId": "D"},
-        {"expr": "sum(rate(businessos_treasury_liquidity_observation_recorded_total[5m]))", "legendFormat": "observations", "refId": "E"}
+        {
+          "expr": "sum(rate(businessos_treasury_liquidity_funding_planned_total[5m]))",
+          "legendFormat": "funding planned",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(businessos_treasury_liquidity_funding_executed_total[5m]))",
+          "legendFormat": "funding executed",
+          "refId": "B"
+        },
+        {
+          "expr": "sum(rate(businessos_treasury_liquidity_funding_failed_total[5m]))",
+          "legendFormat": "funding failed",
+          "refId": "C"
+        },
+        {
+          "expr": "sum(rate(businessos_treasury_liquidity_position_updated_total[5m]))",
+          "legendFormat": "position updated",
+          "refId": "D"
+        },
+        {
+          "expr": "sum(rate(businessos_treasury_liquidity_observation_recorded_total[5m]))",
+          "legendFormat": "observations",
+          "refId": "E"
+        }
       ]
     },
     {
-      "title": "Security Engine Decisions",
+      "title": "Security Engine / Integration Decisions",
       "type": "timeseries",
-      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 24},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum(rate(businessos_security_auth_allowed_total{}[5m]))", "legendFormat": "allowed", "refId": "A"},
-        {"expr": "sum(rate(businessos_security_auth_denied_total{}[5m]))", "legendFormat": "denied", "refId": "B"},
-        {"expr": "sum(rate(businessos_security_tenant_mismatch_total{}[5m]))", "legendFormat": "tenant mismatch", "refId": "C"}
-      ]
-    },
-    {
-      "title": "Merchant Lifecycle",
-      "type": "timeseries",
-      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 24},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [
-        {"expr": "sum(rate(up{}[5m]))", "legendFormat": "created", "refId": "A"},
-        {"expr": "sum(rate(up{}[5m]))", "legendFormat": "activated", "refId": "B"},
-        {"expr": "sum(rate(up{}[5m]))", "legendFormat": "suspended", "refId": "C"}
-      ]
-    },
-    {
-      "title": "Domain Latencies (p95)",
-      "type": "timeseries",
-      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 30},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [
-        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "payment", "refId": "A"},
-        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "fraud", "refId": "B"},
-        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "settlement", "refId": "C"},
-        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "payout", "refId": "D"},
-        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "liquidity reservation", "refId": "E"},
-        {"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "funding", "refId": "F"}
+        {
+          "expr": "sum(rate(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"true\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "Security allows (Spring Security)"
+        },
+        {
+          "expr": "sum(rate(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"false\"}[5m])) or on() vector(0)",
+          "refId": "B",
+          "legendFormat": "Security denies (false; 0 si sin serie)"
+        },
+        {
+          "expr": "sum(rate(businessos_integration_security_tenant_mismatch_total[5m]))",
+          "refId": "C",
+          "legendFormat": "Aggregator tenant mismatch"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "s"}}
+      "description": "Corregido: businessos_security_auth_* no existen. Se usan métricas reales Spring Security del job businessos-security y businessos_integration_security_tenant_mismatch_total."
+    },
+    {
+      "id": 8,
+      "title": "Merchant Lifecycle (DB; eventos recientes)",
+      "type": "table",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-merchant"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-merchant"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT occurred_at AS \"Fecha\", merchant_id::text AS \"Merchant\",\n from_status AS \"Desde\", to_status AS \"Hasta\", reason AS \"Razón\"\nFROM merchant_lifecycle_event\nWHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(occurred_at)\nORDER BY occurred_at DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Eventos reales de ciclo de vida de merchant desde merchant_engine (solo lectura, bospg-merchant), ordenados del más nuevo al más viejo. Reemplaza el panel que repetía sum(rate(up[5m])) tres veces con etiquetas invented created/activated/suspended.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "title": "Repository Latency Avg by Engine (sin histogramas -> no p95)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 4
+        },
+        "overrides": []
+      },
+      "description": "Promedio real _sum/_count por job. Prometheus Spring Data no publica _bucket; no es p95 (el panel anterior repetía la misma consulta 6 veces etiquetándola payment/fraud/etc.)."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

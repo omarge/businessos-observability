@@ -1,64 +1,286 @@
 {
   "uid": "businessos-engine-payment",
   "title": "Payment Engine (Multi-Tenant)",
-  "tags": ["businessos", "payment", "engine", "multitenancy"],
+  "tags": [
+    "businessos",
+    "payment",
+    "engine",
+    "multitenancy"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "templating": {
-    "list": [
-      {
-        "name": "tenant",
-        "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(spring_data_repository_invocations_seconds_count{job=~\"payment.*\"}, tenant)",
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
-      "title": "Payment Request Rate",
+      "id": 1,
+      "title": "Payment Outcomes Rate (Prometheus, job businessos-payment, global)",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_count{job=~\"payment.*\", }[5m]))", "legendFormat": "{{tenant}} {{uri}}", "refId": "A"}]
-    },
-    {
-      "title": "Payment Latency p95",
-      "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "{{tenant}}", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "s"}}
-    },
-    {
-      "title": "5xx Errors",
-      "type": "timeseries",
-      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 8},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_count{job=~\"payment.*\", status=~\"5..\", }[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
-    },
-    {
-      "title": "Security Decisions (Payment)",
-      "type": "timeseries",
-      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 8},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum by (job) (rate(businessos_fraud_approved_total{job=~\"payment.*\", }[5m]))", "legendFormat": "allowed {{tenant}}", "refId": "A"},
-        {"expr": "sum by (job) (rate(businessos_fraud_declined_total{job=~\"payment.*\", }[5m]))", "legendFormat": "denied {{tenant}}", "refId": "B"}
-      ]
+        {
+          "expr": "sum(rate(businessos_payment_authorized_total{job=\"businessos-payment\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "authorized (routing success)"
+        },
+        {
+          "expr": "sum(rate(businessos_payment_captured_total{job=\"businessos-payment\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "captured"
+        },
+        {
+          "expr": "sum(rate(businessos_payment_failed_total{job=\"businessos-payment\"}[5m]))",
+          "refId": "C",
+          "legendFormat": "failed (routing failure)"
+        },
+        {
+          "expr": "sum(rate(businessos_payment_refunded_total{job=\"businessos-payment\"}[5m]))",
+          "refId": "D",
+          "legendFormat": "refunded"
+        }
+      ],
+      "description": "Métricas reales con job=businessos-payment (antes job=~\"payment.*\" no existía). Prometheus no tiene label merchant por ley de cardinalidad; el desglose real por merchant está en los paneles DB de abajo.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
     },
     {
+      "id": 2,
+      "title": "Payment Latency Avg (Prometheus summary, global)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(businessos_payment_latency_seconds_sum{job=\"businessos-payment\"}[5m])) / clamp_min(sum(rate(businessos_payment_latency_seconds_count{job=\"businessos-payment\"}[5m])), 1e-9)",
+          "refId": "A",
+          "legendFormat": "avg s"
+        }
+      ],
+      "description": "Promedio real _sum/_count. Prometheus no publica _bucket para histogram_quantile, por lo que no se etiqueta p95.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 4
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Payment Intentos por merchant y estado (DB)",
+      "type": "table",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(ce.merchant_id, pi.merchant_id, '(no persistido)') AS \"Merchant\", pa.status AS \"Estado\",\n       count(*)::bigint AS \"Intentos\",\n       round(sum(pa.amount)::numeric,2) AS \"Monto MXN\",\n       max(pa.created_at) AS \"Último intento\",\n       min(pa.created_at) AS \"Primer intento\"\nFROM payment_attempt pa\nLEFT JOIN payment_intent pi ON pi.id=pa.intent_id AND pi.tenant_id=pa.tenant_id\nLEFT JOIN payment_sandbox_capture_evidence ce ON ce.tenant_id=pa.tenant_id AND ce.payment_attempt_id=pa.id\nWHERE pa.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(pa.created_at)\nGROUP BY 1,2\nORDER BY max(pa.created_at) DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Intentos reales payment_engine por merchant (merchant tomado de capture evidence cuando existe; payment_intent.merchant_id está NULL en los 320 intents; estados sin captura se muestran como '(no persistido)' sin inventar merchant). Ordenado por último intento descendente.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Monto MXN"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyMXN"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "title": "Payment Capturas y reembolsos por merchant (DB)",
+      "type": "table",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ce.merchant_id AS \"Merchant\", 'CAPTURED' AS \"Evento\",\n       count(*)::bigint AS \"Eventos\", round(sum(ce.amount)::numeric,2) AS \"Monto MXN\",\n       max(ce.captured_at) AS \"Último evento\"\nFROM payment_sandbox_capture_evidence ce\nWHERE ce.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(ce.captured_at)\nGROUP BY ce.merchant_id\nUNION ALL\nSELECT ce.merchant_id AS \"Merchant\", 'REFUNDED',\n       count(*)::bigint, round(sum(re.amount)::numeric,2), max(re.refunded_at)\nFROM payment_sandbox_refund_evidence re\nJOIN payment_sandbox_capture_evidence ce ON ce.tenant_id=re.tenant_id AND ce.payment_attempt_id=re.payment_attempt_id\nWHERE re.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(re.refunded_at)\nGROUP BY ce.merchant_id\nORDER BY \"Último evento\" DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Capturas y reembolsos reales por merchant desde payment_engine (solo lectura); ordenado por último evento descendente.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Monto MXN"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyMXN"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "title": "Payment Outbox por merchant y estado (DB)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(ce.merchant_id, '(no persistido)') AS \"Merchant\",\n       o.delivery_status AS \"Estado\", count(*)::bigint AS \"Total\",\n       max(o.created_at) AS \"Último evento\"\nFROM payment_canonical_event_outbox o\nLEFT JOIN payment_sandbox_capture_evidence ce ON ce.tenant_id=o.tenant_id AND ce.payment_attempt_id=o.payment_attempt_id\nWHERE o.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(o.created_at)\nGROUP BY 1,2\nORDER BY max(o.created_at) DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Outbox canónica real por merchant (merchant desde capture evidence; 278 de 298 eventos; 20 sin merchant persistido se muestran explícitamente). Ordenado por último evento descendente.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Payment HTTP 4xx/5xx por estado (Prometheus, global)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(http_server_requests_seconds_count{job=\"businessos-payment\",status=~\"4..|5..\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "HTTP {{status}}"
+        }
+      ],
+      "description": "Errores HTTP reales del engine (códigos 4xx/5xx). Antes se consultaba spring_data_repository con label status inexistente y quedaba vacío. 422 reales de pre-ejecución; 5xx al corte 0. Sin label merchant en Prometheus.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
       "title": "Recent Payment Errors (Logs)",
       "type": "logs",
-      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 14},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{container=~\"businessos-r23-uat-payment.*\"} |~ \"(?i)error|warn|exception|fail\"", "refId": "A"}]
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "{container=\"businessos-r23-uat-payment\"} |~ \"(?i)error|warn|exception|fail\"",
+          "refId": "A"
+        }
+      ],
+      "description": "Logs reales del contenedor businessos-r23-uat-payment en Loki, ordenados del más reciente al más viejo (direction backward por defecto)."
     }
-  ]
+  ],
+  "description": "Payment Engine: desglose real por merchant desde PostgreSQL solo lectura + métricas vivas Prometheus (sin label merchant).",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

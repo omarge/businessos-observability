@@ -1,92 +1,216 @@
 {
   "uid": "businessos-audit",
   "title": "Audit Trail (Multi-Tenant)",
-  "tags": ["businessos", "audit", "compliance", "security", "multitenancy"],
+  "tags": [
+    "businessos",
+    "audit",
+    "compliance",
+    "security",
+    "multitenancy"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "templating": {
     "list": [
       {
-        "name": "tenant",
-        "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(businessos_fraud_declined_total, tenant)",
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2
-      },
-      {
         "name": "engine",
         "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(up, job)",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(up{job=~\"businessos-.*\"}, job)",
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
-        "refresh": 2
-      },
-      {
-        "name": "action",
-        "type": "custom",
-        "options": [
-          {"text": "All", "value": ".*", "selected": true},
-          {"text": "Allowed", "value": "allowed"},
-          {"text": "Denied", "value": "denied"},
-          {"text": "Quarantine", "value": "quarantine"}
-        ],
-        "current": {"text": "All", "value": ".*"}
+        "refresh": 2,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       }
     ]
   },
   "panels": [
     {
-      "title": "Security Decisions (Allowed vs Denied)",
+      "title": "Fraud Decisions (Allowed vs Denied)",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "sum by (job) (rate(businessos_fraud_approved_total{ job=~\"$engine\"}[5m]))", "legendFormat": "allowed {{tenant}}", "refId": "A"},
-        {"expr": "sum by (job) (rate(businessos_fraud_declined_total{ job=~\"$engine\"}[5m]))", "legendFormat": "denied {{tenant}}", "refId": "B"}
-      ]
+        {
+          "expr": "sum by (job) (rate(businessos_fraud_approved_total{job=~\"$engine\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "allowed"
+        },
+        {
+          "expr": "sum by (job) (rate(businessos_fraud_declined_total{job=~\"$engine\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "denied"
+        }
+      ],
+      "description": "Decisiones reales de fraude (métricas del job businessos-fraud); antes el título decía Security y usaba tenant inexistente."
     },
     {
       "title": "Quarantine Events",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (tenant, reason) (rate(businessos_master_account_chargebacks_needs_review{}[5m]))", "legendFormat": "{{tenant}} {{reason}}", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(businessos_integration_outbox_quarantined_total[5m]))",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "description": "Outbox quarantined real del Aggregator; antes usaba chargebacks_needs_review con labels tenant/reason inexistentes."
     },
     {
-      "title": "Audit Events Count (5m)",
+      "title": "Audit/Policy/Error Log Events (30d)",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 8},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "sum(count_over_time({container=~\"businessos-r23-uat-.*\"} |~ \"(?i)audit|security|denied|allowed|quarantine|policy\" [5m]))", "refId": "A"}]
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "sum(count_over_time({container=~\"businessos-r23-uat-(aggregator|chargeback|fraud|merchant|payment|payout|reconciliation|routing|security|settlement|subledger|treasury)\"} |~ \"(?i)audit|security|denied|allowed|quarantine|policy|error|warn\" [7d]))",
+          "refId": "A"
+        }
+      ],
+      "description": "Conteo real de logs de engines con eventos audit/security/policy/error en 30d; excluye postgres/temporal."
     },
     {
-      "title": "Denials by Reason",
-      "type": "piechart",
-      "gridPos": {"h": 8, "w": 12, "x": 6, "y": 8},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (reason) (increase(businessos_fraud_declined_total{ job=~\"$engine\"}[1h]))", "legendFormat": "{{reason}}", "refId": "A"}]
+      "title": "Fraud Declined Decisions (30d)",
+      "type": "stat",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 6,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (increase(businessos_fraud_declined_total{job=~\"$engine\"}[7d]))",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Declives reales de fraude en 30d (0); no existe label reason en la métrica, se evitó agrupar por reason inexistente. REVIEW real se ve en Fraud Engine DB."
     },
     {
-      "title": "Full Audit Log Trail",
+      "title": "Audit / Policy / Error Log Trail",
       "type": "logs",
-      "gridPos": {"h": 12, "w": 24, "x": 0, "y": 16},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{container=~\"businessos-r23-uat-.*\"} |~ \"(?i)error|warn|exception|fail\"", "refId": "A"}],
-      "options": {"showTime": true, "showLabels": true, "dedupStrategy": "none", "sortOrder": "Descending"}
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "{container=~\"businessos-r23-uat-(aggregator|chargeback|fraud|merchant|payment|payout|reconciliation|routing|security|settlement|subledger|treasury)\"} |~ \"(?i)error|warn|exception|fail|denied|allowed|audit|quarantine|policy\"",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      },
+      "description": "Logs reales de engines, ordenados del más nuevo al más viejo."
     },
     {
-      "title": "Security / Compliance Alerts",
-      "type": "timeseries",
-      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 28},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "up{alertname=~\"Security.*|Compliance.*|TenantIsolation.*|Quarantine.*\"}", "legendFormat": "{{alertname}} {{severity}} {{tenant}}", "refId": "A"}]
+      "title": "Security / Compliance Active Alerts",
+      "type": "stat",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(ALERTS{alertstate=\"firing\", alertname=~\"Security.*|Compliance.*|TenantIsolation.*|Quarantine.*\"}) or vector(0)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Alertas firing reales en Prometheus (0; receptores vacíos por orden del usuario). Corregido: up{alertname} no existe."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

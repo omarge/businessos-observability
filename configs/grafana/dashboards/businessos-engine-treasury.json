@@ -1,55 +1,124 @@
 {
   "uid": "businessos-engine-treasury",
   "title": "Treasury & Liquidity Engine (Multi-Tenant)",
-  "tags": ["businessos", "treasury", "liquidity", "engine", "multitenancy"],
+  "tags": [
+    "businessos",
+    "treasury",
+    "liquidity",
+    "engine",
+    "multitenancy"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "templating": {
-    "list": [
-      {
-        "name": "tenant",
-        "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(spring_data_repository_invocations_seconds_count{job=~\".*treasury.*\"}, tenant)",
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
-      "title": "Treasury Request Rate",
+      "title": "Treasury HTTP Request Rate",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_count{job=~\".*treasury.*\", }[5m]))", "legendFormat": "{{tenant}} {{uri}}", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(http_server_requests_seconds_count{job=\"businessos-treasury\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "description": "Corregido: Treasury no expone spring_data_repository_invocations; se usa el contador HTTP real del job businessos-treasury."
     },
     {
-      "title": "Treasury Latency p95",
+      "title": "Treasury HTTP Latency Avg (sin histograma)",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "{{tenant}}", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "s"}}
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"businessos-treasury\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{job=\"businessos-treasury\"}[5m])), 1e-9)",
+          "refId": "A",
+          "legendFormat": "HTTP avg s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 4
+        },
+        "overrides": []
+      },
+      "description": "Promedio real _sum/_count del endpoint HTTP; sin _bucket no se puede calcular p95 real."
     },
     {
       "title": "JVM Heap (Treasury)",
       "type": "timeseries",
-      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 8},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (jvm_memory_used_bytes{area=\"heap\", job=~\".*treasury.*\"}) / sum by (job) (jvm_memory_max_bytes{area=\"heap\", job=~\".*treasury.*\"}) * 100", "legendFormat": "{{job}}", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "percent"}}
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "100 * sum by (job)(jvm_memory_used_bytes{area=\"heap\", job=\"businessos-treasury\"}) / clamp_min(sum by (job)(jvm_memory_max_bytes{area=\"heap\", job=\"businessos-treasury\"}),1)",
+          "refId": "A",
+          "legendFormat": "{{job}} %"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "description": "Uso real de heap JVM (%) del job businessos-treasury."
     },
     {
       "title": "Treasury Errors (Logs)",
       "type": "logs",
-      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 14},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{container=~\"businessos-r23-uat-treasury.*\"} |~ \"(?i)error|warn|exception|fail\"", "refId": "A"}]
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "{container=\"businessos-r23-uat-treasury\"} |~ \"(?i)error|warn|exception|fail\"",
+          "refId": "A"
+        }
+      ],
+      "description": "Logs reales del contenedor businessos-r23-uat-treasury en Loki, más recientes primero."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }
