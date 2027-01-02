@@ -160,11 +160,11 @@ Otras reglas del archivo (`security_denied`, `*_latency:p95`, `http_error_ratio`
 | `security.json` | Security Decisions | Allowed vs denied |
 | `businessos-errors-logs.json` | Errors & Logs | Errores y logs (Loki) |
 | `businessos-traces.json` | Distributed Traces | Trazas (Tempo) |
-| `businessos-money-mxn.json` | Money MXN (UAT) | Montos, fee real, IVA calculado, payout VALIDATED, reconciliación (PostgreSQL solo lectura) |
+| `businessos-money-mxn.json` | Money MXN (UAT) | Montos, fee neto, IVA real desde asiento contable (`TAX_COMPONENT_ACCRUED`), payout VALIDATED, reconciliación (PostgreSQL solo lectura) |
 | `businessos-operations-latency.json` | Operación y Latencia (UAT) | Percentiles reales por DB, HTTP/TPS, outbox y latencias |
 | `businessos-infrastructure.json` | Infraestructura (UAT) | PostgreSQL, Kafka, Temporal app-side, nodo y contenedores |
 
-Los dashboards están adaptados a las métricas que los engines realmente emiten. No se usan labels inexistentes como `tenant` en Prometheus (se eliminaron de variables y consultas); el desglose por merchant de Payment/Settlement/Payout se obtiene de PostgreSQL solo lectura. Donde una métrica no existe se usa la señal real equivalente o se retira el panel, sin inventar series. Para tablas de listado, las filas se ordenan de la más reciente a la más antigua y los montos se formatean con 2 decimales/miles. El IVA de comisión es un **cálculo informativo** (16% del fee neto real por merchant), no un asiento contable: Subledger no tiene cuenta/asiento de IVA y queda pendiente de negocio.
+Los dashboards están adaptados a las métricas que los engines realmente emiten. No se usan labels inexistentes como `tenant` en Prometheus (se eliminaron de variables y consultas); el desglose por merchant de Payment/Settlement/Payout se obtiene de PostgreSQL solo lectura. Donde una métrica no existe se usa la señal real equivalente o se retira el panel, sin inventar series. Para tablas de listado, las filas se ordenan de la más reciente a la más antigua y los montos se formatean con 2 decimales/miles. El IVA de comisión se muestra desde el **asiento contable real** de Subledger en la cuenta existente `TAX_COMPONENT_ACCRUED` (capturas futuras y reversas total/parcial); los journals históricos anteriores al asiento no se reescriben y no contienen IVA separado.
 
 ## 6. Acceso y uso diario
 

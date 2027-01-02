@@ -1,7 +1,7 @@
 {
   "uid": "businessos-money-mxn",
   "title": "BusinessOS Money MXN (UAT)",
-  "description": "Money MXN UAT: montos, fee, IVA calculado, payouts VALIDATED y reconciliación desde PostgreSQL solo lectura (bospg-*).",
+  "description": "Money MXN UAT: montos, fee neto, IVA real desde asiento contable (TAX_COMPONENT_ACCRUED), payouts VALIDATED y reconciliación desde PostgreSQL solo lectura (bospg-*).",
   "tags": [
     "businessos",
     "money",
@@ -253,7 +253,7 @@
         "graphMode": "none",
         "textMode": "auto"
       },
-      "description": "Fee neto real = CREDIT - DEBIT de PLATFORM_FEE_ACCRUED en ambas entidades legales del tenant (2d945... 75.00 + 65a16... 20.88 = 95.88). Base para IVA calculado del 16%."
+      "description": "Fee neto real = CREDIT - DEBIT de PLATFORM_FEE_ACCRUED en ambas entidades legales del tenant. Desde 2027-01-02 las capturas nuevas separan fee neto (PLATFORM_FEE_ACCRUED) e IVA (TAX_COMPONENT_ACCRUED); los journals históricos append-only no se reescriben y conservan el fee total previo."
     },
     {
       "id": 6,
@@ -1079,7 +1079,7 @@
     },
     {
       "id": 22,
-      "title": "IVA comisión 16% CALCULADO por merchant (no asiento contable)",
+      "title": "IVA 16% real desde asiento contable (TAX_COMPONENT_ACCRUED) por merchant",
       "type": "table",
       "gridPos": {
         "h": 8,
@@ -1099,11 +1099,11 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT j.merchant_id AS \"Merchant\", j.legal_entity_id AS \"Legal entity\",\n round(sum(CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END),2) AS \"Comisión neta MXN\",\n round(sum(CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END) * 0.16, 2) AS \"IVA 16% calculado MXN\",\n max(j.posted_at) AS \"Último asiento\"\nFROM financial_posting p JOIN financial_journal j ON j.id=p.journal_id AND j.tenant_id=p.tenant_id AND j.legal_entity_id=p.legal_entity_id\nWHERE j.tenant_id='sandbox-87d01bb967f833e1' AND p.account='PLATFORM_FEE_ACCRUED' AND $__timeFilter(j.posted_at)\nGROUP BY j.merchant_id, j.legal_entity_id ORDER BY max(j.posted_at) DESC",
+          "rawSql": "SELECT j.merchant_id AS \"Merchant\", j.legal_entity_id AS \"Legal entity\",\n round(coalesce(sum(CASE WHEN p.account='PLATFORM_FEE_ACCRUED' THEN CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END ELSE 0 END),0),2) AS \"Comisión neta MXN\",\n round(coalesce(sum(CASE WHEN p.account='TAX_COMPONENT_ACCRUED' THEN CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END ELSE 0 END),0),2) AS \"IVA 16% real desde asiento MXN\",\n max(j.posted_at) AS \"Último asiento\"\nFROM financial_posting p JOIN financial_journal j ON j.id=p.journal_id AND j.tenant_id=p.tenant_id AND j.legal_entity_id=p.legal_entity_id\nWHERE j.tenant_id='sandbox-87d01bb967f833e1' AND p.account IN ('PLATFORM_FEE_ACCRUED','TAX_COMPONENT_ACCRUED') AND $__timeFilter(j.posted_at)\nGROUP BY j.merchant_id, j.legal_entity_id ORDER BY max(j.posted_at) DESC",
           "refId": "A"
         }
       ],
-      "description": "Cálculo informativo etiquetado CALCULADO: 16% sobre el fee neto real PLATFORM_FEE_ACCRUED por merchant y entidad legal (no sobre el monto cobrado). Incluye ambos merchants/entidades reales (2d945... fee 75.00/IVA 12.00; 65a16... fee 20.88/IVA 3.34; total 95.88/15.34). No es saldo contable: Subledger no tiene cuenta/asiento de IVA. Ordenado por último asiento descendente.",
+      "description": "Saldo real de IVA por pagar = CREDIT - DEBIT de TAX_COMPONENT_ACCRUED por merchant y entidad legal (cuenta existente de Subledger), nunca calculado sobre el monto cobrado. Incluye capturas nuevas y reversas total/parcial. Los journals históricos anteriores al asiento de IVA no se reescriben y no aportan TAX_COMPONENT_ACCRUED.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1167,7 +1167,7 @@
     },
     {
       "id": 24,
-      "title": "IVA comisión: cálculo informativo y asiento contable pendiente",
+      "title": "IVA comisión: asiento real en Subledger (TAX_COMPONENT_ACCRUED)",
       "type": "text",
       "gridPos": {
         "h": 4,
@@ -1179,12 +1179,12 @@
       "targets": [],
       "options": {
         "mode": "markdown",
-        "content": "### IVA 16% sobre comisión — CALCULADO, no contable\n\n- IVA mostrado = **16% × fee neto real (`PLATFORM_FEE_ACCRUED`, CREDIT - DEBIT) por merchant**; nunca sobre el monto cobrado. Etiquetado **CALCULADO** en tabla y stat.\n- **Pendiente de negocio:** `financial_posting` no tiene cuenta de IVA/impuesto (cuentas reales: `PROVIDER_RECEIVABLE`, `MERCHANT_PENDING`, `MERCHANT_AVAILABLE`, `PLATFORM_FEE_ACCRUED`, `CHARGEBACK_EXPOSURE`). Falta definir y contabilizar el asiento/cuenta de IVA en Subledger; no se inventa cuenta ni asiento.\n- `master_account_pricing_type_entry` tiene 0 filas; no hay tarifa fiscal configurada."
+        "content": "### IVA 16% sobre comisión — ASIENTO REAL EN SUBLEDGER\n\n- Cuenta existente usada: `TAX_COMPONENT_ACCRUED` (ya definida en `OperationalFinancialAccount`, `MasterAccountPostingPlan` y `ck_fp_account`; se agregó la posición de movimiento homónima y la migración Liquibase `iva-tax-component-accrued-001`).\n- **Capturas futuras:** débito `PROVIDER_RECEIVABLE` por el bruto; crédito `MERCHANT_PENDING` por el neto merchant; crédito `PLATFORM_FEE_ACCRUED` por el fee neto; crédito `TAX_COMPONENT_ACCRUED` por el IVA 16%. Nunca se calcula IVA sobre el monto del cargo.\n- **HP 2d945 (3% IVA incluido):** total del fee sin cambio; fee neto = total/1.16 HALF_UP e IVA = total - neto (10.01 MXN: fee 0.30 = neto 0.26 + IVA 0.04; neto merchant 9.71).\n- **Merch3d / campana1 (tarifa más IVA 16%):** fee neto = subtotal (rate + fixedFee); IVA = subtotal × 0.16 (10.01 MXN: fee neto 3.00 + IVA 0.48 = 3.48; neto merchant 6.53).\n- **Reembolsos total y parcial:** reversan el mismo desglose (débito `MERCHANT_AVAILABLE`, `PLATFORM_FEE_ACCRUED` e `TAX_COMPONENT_ACCRUED`; crédito `PROVIDER_RECEIVABLE`). El parcial prorratea el fee total y separa neto/IVA con el mismo desglose.\n- **Históricos:** los journals anteriores son append-only y quedan intactos; el asiento de IVA aplica solo a capturas futuras."
       }
     },
     {
       "id": 25,
-      "title": "IVA comisión 16% calculado MXN (no contable)",
+      "title": "IVA real contabilizado MXN (TAX_COMPONENT_ACCRUED, 30d)",
       "type": "stat",
       "gridPos": {
         "h": 4,
@@ -1204,11 +1204,11 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT round(coalesce(sum(CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END),0)*0.16,2) AS value\nFROM financial_posting p JOIN financial_journal j ON j.id=p.journal_id AND j.tenant_id=p.tenant_id AND j.legal_entity_id=p.legal_entity_id\nWHERE j.tenant_id='sandbox-87d01bb967f833e1' AND p.account='PLATFORM_FEE_ACCRUED' AND $__timeFilter(j.posted_at)",
+          "rawSql": "SELECT round(coalesce(sum(CASE WHEN p.side='CREDIT' THEN p.amount::numeric ELSE -p.amount::numeric END),0),2) AS value\nFROM financial_posting p JOIN financial_journal j ON j.id=p.journal_id AND j.tenant_id=p.tenant_id AND j.legal_entity_id=p.legal_entity_id\nWHERE j.tenant_id='sandbox-87d01bb967f833e1' AND p.account='TAX_COMPONENT_ACCRUED' AND $__timeFilter(j.posted_at)",
           "refId": "A"
         }
       ],
-      "description": "IVA total CALCULADO = 16% del fee neto real de todos los merchants (95.88 * 0.16 = 15.34); no contabilizado en Subledger.",
+      "description": "Saldo real de IVA por pagar = CREDIT - DEBIT de TAX_COMPONENT_ACCRUED en Subledger (capturas y reversas). No es un cálculo: proviene de financial_posting. Journals históricos previos al asiento no se reescriben.",
       "fieldConfig": {
         "defaults": {
           "unit": "currencyMXN",
