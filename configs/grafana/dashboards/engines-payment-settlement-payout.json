@@ -1,34 +1,137 @@
 {
   "title": "Payment / Settlement / Payout Engines",
   "uid": "businessos-engines-core",
-  "tags": ["businessos", "engines"],
+  "tags": [
+    "businessos",
+    "engines"
+  ],
   "panels": [
     {
       "title": "Payment Events Rate",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(businessos_payment_authorized_total[5m]) or rate(spring_data_repository_invocations_seconds_count{engine=\"payment\"}[5m])", "refId": "A" }],
-      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 }
+      "targets": [
+        {
+          "expr": "sum(rate(businessos_payment_authorized_total{job=\"businessos-payment\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "authorized"
+        },
+        {
+          "expr": "sum(rate(businessos_payment_captured_total{job=\"businessos-payment\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "captured"
+        },
+        {
+          "expr": "sum(rate(businessos_payment_failed_total{job=\"businessos-payment\"}[5m]))",
+          "refId": "C",
+          "legendFormat": "failed"
+        },
+        {
+          "expr": "sum(rate(businessos_payment_refunded_total{job=\"businessos-payment\"}[5m]))",
+          "refId": "D",
+          "legendFormat": "refunded"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Tasas reales de Payment; se eliminó el fallback or a spring_data_repository."
     },
     {
       "title": "Settlement Instructions",
       "type": "timeseries",
-      "targets": [{ "expr": "rate(businessos_settlement_total[5m])", "refId": "A" }],
-      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 }
+      "targets": [
+        {
+          "expr": "sum(rate(businessos_settlement_total{job=\"businessos-settlement\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "settlement total"
+        },
+        {
+          "expr": "sum(rate(businessos_settlement_completed_total{job=\"businessos-settlement\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "completed"
+        },
+        {
+          "expr": "sum(rate(businessos_settlement_failed_total{job=\"businessos-settlement\"}[5m]))",
+          "refId": "C",
+          "legendFormat": "failed"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Métricas reales de Settlement con job correcto."
     },
     {
-      "title": "Payout Success / Unknown",
+      "title": "Payout Initiated / Completed / Failed",
       "type": "timeseries",
       "targets": [
-        { "expr": "rate(businessos_settlement_completed_total[5m])", "legendFormat": "succeeded", "refId": "A" },
-        { "expr": "rate(businessos_settlement_failed_total[5m])", "legendFormat": "unknown", "refId": "B" }
+        {
+          "expr": "sum(rate(businessos_payout_initiated_total{job=\"businessos-payout\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "initiated"
+        },
+        {
+          "expr": "sum(rate(businessos_payout_completed_total{job=\"businessos-payout\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "completed"
+        },
+        {
+          "expr": "sum(rate(businessos_payout_failed_total{job=\"businessos-payout\"}[5m]))",
+          "refId": "C",
+          "legendFormat": "failed"
+        }
       ],
-      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 }
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Métricas reales del Payout Engine (scrape job añadido a UAT); antes usaba settlement_completed/failed con etiquetas succeeded/unknown."
     },
     {
       "title": "Kafka Consumer Lag (by group)",
       "type": "timeseries",
-      "targets": [{ "expr": "kafka_consumergroup_lag", "refId": "A" }],
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 }
+      "targets": [
+        {
+          "expr": "sum by (consumergroup, topic)(kafka_consumergroup_lag_sum)",
+          "refId": "A",
+          "legendFormat": "{{consumergroup}} / {{topic}}"
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Lag real de Kafka por consumer group/topic."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

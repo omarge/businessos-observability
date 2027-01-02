@@ -1,33 +1,32 @@
 {
   "uid": "businessos-mt-overview",
   "title": "BusinessOS Multi-Tenant Overview",
-  "tags": ["businessos", "enterprise", "multitenancy"],
+  "tags": [
+    "businessos",
+    "enterprise",
+    "multitenancy"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "templating": {
     "list": [
       {
-        "name": "tenant",
+        "name": "engine",
         "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(businessos_fraud_declined_total, tenant)",
-        "refresh": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(up{job=~\"businessos-.*\"}, job)",
         "includeAll": true,
         "multi": true,
         "allValue": ".*",
-        "current": {"text": "All", "value": "$__all"}
-      },
-      {
-        "name": "engine",
-        "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(up, job)",
         "refresh": 2,
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*"
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       }
     ]
   },
@@ -35,54 +34,197 @@
     {
       "title": "Engines Up",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "count(up{job=~\"$engine\"} == 1)", "refId": "A"}],
-      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}}
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "count(up{job=~\"businessos-.*\", job=~\"$engine\"} == 1)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "description": "Engines businessos-* con up=1 (12 incluye payout)."
     },
     {
-      "title": "Active Tenants",
+      "title": "Active Merchants (DB)",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "count(count by (tenant) (businessos_fraud_approved_total{}))", "refId": "A"}]
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(DISTINCT merchant_id)::bigint AS value FROM payment_sandbox_capture_evidence WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(captured_at)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "description": "Merchants reales con capturas en payment_engine (PostgreSQL solo lectura): 2. Prometheus no tiene label tenant por ley de cardinalidad; se corrigió el panel que contaba una serie vacía."
     },
     {
-      "title": "Error Rate (5m)",
+      "title": "HTTP 5xx Rate (5m)",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum(rate(spring_data_repository_invocations_seconds_count{status=~\"5..\", job=~\"$engine\"}[5m]))", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "reqps"}}
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{job=~\"$engine\",status=~\"5..\"}[5m])) or on() vector(0)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
+      "description": "Tasa real HTTP 5xx de engines filtrados; 0 si no hay 5xx recientes. Corregido: spring_data_repository no tiene label status 5xx."
     },
     {
       "title": "Security Denials (5m)",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum(rate(businessos_fraud_declined_total{}[5m]))", "refId": "A"}]
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"false\"}[5m])) or on() vector(0)",
+          "refId": "A"
+        }
+      ],
+      "description": "Denegaciones reales observadas en Spring Security del Security Engine (0; DB 2495 ALLOW, 0 DENY). Antes usaba businessos_fraud_declined_total, no es seguridad."
     },
     {
       "title": "Request Rate by Engine",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_count{job=~\"$engine\"}[5m]))", "legendFormat": "{{job}}", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(http_server_requests_seconds_count{job=~\"$engine\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "description": "Tasa real de requests HTTP por engine (todos los engines exponen la métrica)."
     },
     {
-      "title": "Latency p99 by Engine",
+      "title": "HTTP Latency Avg by Engine (sin histograma)",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "{{job}}", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "s"}}
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(http_server_requests_seconds_sum{job=~\"$engine\"}[5m])) / clamp_min(sum by (job) (rate(http_server_requests_seconds_count{job=~\"$engine\"}[5m])), 0.001)",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 4
+        },
+        "overrides": []
+      },
+      "description": "Promedio real HTTP _sum/_count; sin _bucket no es p95 (título anterior corregido)."
     },
     {
-      "title": "Tenant Activity (Security Allowed)",
+      "title": "Fraud Approved Rate by Engine (sin label tenant)",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(businessos_fraud_approved_total{}[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(businessos_fraud_approved_total{job=~\"$engine\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "description": "Métrica real de fraude por job; Prometheus no tiene label tenant. El detalle por merchant está en los dashboards DB Payment/Settlement/Fraud."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

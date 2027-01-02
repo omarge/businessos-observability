@@ -1,47 +1,159 @@
 {
   "uid": "businessos-engine-fraud",
   "title": "Fraud Engine (Multi-Tenant)",
-  "tags": ["businessos", "fraud", "engine", "multitenancy"],
+  "tags": [
+    "businessos",
+    "fraud",
+    "engine",
+    "multitenancy"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "templating": {
-    "list": [
-      {
-        "name": "tenant",
-        "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "query": "label_values(spring_data_repository_invocations_seconds_count{job=~\"fraud.*\"}, tenant)",
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
-      "title": "Fraud Decisions Rate",
+      "id": 1,
+      "title": "Fraud Decisions Rate (Prometheus, job businessos-fraud)",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_count{job=~\"fraud.*\", }[5m]))", "legendFormat": "{{tenant}}", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(businessos_fraud_approved_total{job=\"businessos-fraud\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "APPROVE /s"
+        },
+        {
+          "expr": "sum(rate(businessos_fraud_declined_total{job=\"businessos-fraud\"}[5m]))",
+          "refId": "B",
+          "legendFormat": "DECLINE /s"
+        },
+        {
+          "expr": "sum(rate(businessos_fraud_review_total{job=\"businessos-fraud\"}[5m]))",
+          "refId": "C",
+          "legendFormat": "REVIEW /s"
+        },
+        {
+          "expr": "sum(rate(businessos_fraud_evaluated_total{job=\"businessos-fraud\"}[5m]))",
+          "refId": "D",
+          "legendFormat": "EVALUATED /s"
+        }
+      ],
+      "description": "Métrica Micrometer real del Fraud Engine con label job=businessos-fraud. Al corte los contadores están en 0: el último reinicio los reinició y no hubo evaluaciones nuevas; el histórico persistido está en el panel DB. Antes la consulta usaba job=~\"fraud.*\" (label inexistente) y spring_data_repository (no son decisiones).",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
     },
     {
-      "title": "Latency p99",
-      "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "sum by (job) (rate(spring_data_repository_invocations_seconds_sum[5m])) / clamp_min(sum by (job) (rate(spring_data_repository_invocations_seconds_count[5m])), 0.001)", "legendFormat": "{{tenant}}", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "s"}}
+      "id": 2,
+      "title": "Fraud Decisions históricas por hora (DB fraud_assessment)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-fraud"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-fraud"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('hour', created_at) AS \"Hora\",\n       count(*) FILTER (WHERE decision='APPROVE')::bigint AS \"APPROVE\",\n       count(*) FILTER (WHERE decision='REVIEW')::bigint AS \"REVIEW\",\n       count(*) FILTER (WHERE decision='DECLINE')::bigint AS \"DECLINE\",\n       count(*) FILTER (WHERE decision='CHALLENGE')::bigint AS \"CHALLENGE\",\n       count(*)::bigint AS \"Total\"\nFROM fraud_assessment\nWHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(created_at)\nGROUP BY 1\nORDER BY 1 DESC",
+          "refId": "A"
+        }
+      ],
+      "description": "Datos reales persistidos en fraud_engine.fraud_assessment (PostgreSQL solo lectura). Ordenado del más nuevo al más viejo. Verificación histórica 2027-01-01 18:00 UTC: 80 APPROVE y 20 REVIEW visibles en la fila de esa hora.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      }
     },
     {
+      "id": 3,
+      "title": "Fraud Latency p50/p95/p99 (DB; Prometheus sin histograma)",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-fraud"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-fraud"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH x AS (\n  SELECT extract(epoch from completed_at-started_at) AS sec\n  FROM fraud_assessment\n  WHERE tenant_id='sandbox-87d01bb967f833e1' AND started_at IS NOT NULL AND completed_at IS NOT NULL\n    AND $__timeFilter(created_at)\n)\nSELECT 'p50' AS \"Percentil\", round(percentile_cont(0.50) WITHIN GROUP (ORDER BY sec)::numeric,4) AS \"Segundos\" FROM x\nUNION ALL SELECT 'p95', round(percentile_cont(0.95) WITHIN GROUP (ORDER BY sec)::numeric,4) FROM x\nUNION ALL SELECT 'p99', round(percentile_cont(0.99) WITHIN GROUP (ORDER BY sec)::numeric,4) FROM x",
+          "refId": "A"
+        }
+      ],
+      "description": "Percentiles reales desde fraud_assessment.completed_at-started_at. Prometheus FraudMetrics solo publica summary _count/_sum/_max (sin _bucket), por lo que p95 no es calculable allí; el panel anterior mostraba un promedio como si fuera p99.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
       "title": "Fraud Errors (Logs)",
       "type": "logs",
-      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 8},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{container=~\"businessos-r23-uat-fraud.*\"} |~ \"(?i)risk|block|deny|exception\"", "refId": "A"}]
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "{container=\"businessos-r23-uat-fraud\"} |~ \"(?i)error|warn|exception|fail|risk|block|deny\"",
+          "refId": "A"
+        }
+      ],
+      "description": "Logs reales del contenedor businessos-r23-uat-fraud en Loki (label container exacto). Consulta corregida y rango 30d; el panel anterior quedaba vacío con el rango por defecto de 6h sin logs recientes y patrón limitado. Los logs no registran APPROVE/REVIEW por decisión; el histórico de decisiones se ve en la tabla DB."
     }
-  ]
+  ],
+  "description": "Fraud Engine: decisiones históricas reales desde fraud_engine.fraud_assessment (solo lectura) y métricas vivas Prometheus. Sin label tenant en Prometheus.",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

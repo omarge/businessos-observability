@@ -10,10 +10,9 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "time": {
-    "from": "now-7d",
+    "from": "now-30d",
     "to": "now"
   },
   "templating": {
@@ -725,7 +724,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT status, count(*)::bigint AS \"Total\", max(attempts)::bigint AS \"Max intentos\", min(created_at) AS \"Mas antiguo\" FROM settlement_outbox_delivery WHERE tenant_id='sandbox-87d01bb967f833e1' GROUP BY status ORDER BY status",
+          "rawSql": "SELECT status AS \"Estado\", count(*)::bigint AS \"Total\", max(attempts)::bigint AS \"Max intentos\", min(created_at) AS \"Más antiguo\", max(created_at) AS \"Último evento\" FROM settlement_outbox_delivery WHERE tenant_id='sandbox-87d01bb967f833e1' GROUP BY status ORDER BY max(created_at) DESC",
           "refId": "A"
         }
       ],
@@ -733,7 +732,7 @@
         "type": "grafana-postgresql-datasource",
         "uid": "bospg-settlement"
       },
-      "description": "Incluye DEAD (4 filas historicas con attempts=10 al corte)."
+      "description": "Outbox estados reales; ordenado por último evento descendente."
     },
     {
       "id": 21,
@@ -753,7 +752,7 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT status, count(*)::bigint AS \"Total\", max(attempt_count)::bigint AS \"Max intentos\", min(created_at) AS \"Mas antiguo\" FROM treasury_outbox WHERE tenant_id='sandbox-87d01bb967f833e1' GROUP BY status ORDER BY status",
+          "rawSql": "SELECT status AS \"Estado\", count(*)::bigint AS \"Total\", max(attempt_count)::bigint AS \"Max intentos\", min(created_at) AS \"Más antiguo\", max(created_at) AS \"Último evento\" FROM treasury_outbox WHERE tenant_id='sandbox-87d01bb967f833e1' GROUP BY status ORDER BY max(created_at) DESC",
           "refId": "A"
         }
       ],
@@ -761,7 +760,7 @@
         "type": "grafana-postgresql-datasource",
         "uid": "bospg-treasury"
       },
-      "description": "Incluye QUARANTINED (1 fila historica al corte)."
+      "description": "Treasury outbox real; ordenado por último evento descendente."
     },
     {
       "id": 22,
@@ -781,14 +780,15 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT status, count(*)::bigint AS \"Total\", max(attempts)::bigint AS \"Max intentos\", min(created_at) AS \"Mas antiguo\" FROM fraud_outbox WHERE tenant_id='sandbox-87d01bb967f833e1' GROUP BY status ORDER BY status",
+          "rawSql": "SELECT status AS \"Estado\", count(*)::bigint AS \"Total\", max(attempts)::bigint AS \"Max intentos\", min(created_at) AS \"Más antiguo\", max(created_at) AS \"Último evento\" FROM fraud_outbox WHERE tenant_id='sandbox-87d01bb967f833e1' GROUP BY status ORDER BY max(created_at) DESC",
           "refId": "A"
         }
       ],
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "bospg-fraud"
-      }
+      },
+      "description": "Fraud outbox real; ordenado por último evento descendente."
     },
     {
       "id": 23,
@@ -808,14 +808,15 @@
           },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT delivery_status, count(*)::bigint AS \"Total\", max(attempt_count)::bigint AS \"Max intentos\", min(created_at) AS \"Mas antiguo\" FROM payment_canonical_event_outbox WHERE tenant_id='sandbox-87d01bb967f833e1' GROUP BY delivery_status ORDER BY delivery_status",
+          "rawSql": "SELECT delivery_status AS \"Estado\", count(*)::bigint AS \"Total\", max(attempt_count)::bigint AS \"Max intentos\", min(created_at) AS \"Más antiguo\", max(created_at) AS \"Último evento\" FROM payment_canonical_event_outbox WHERE tenant_id='sandbox-87d01bb967f833e1' GROUP BY delivery_status ORDER BY max(created_at) DESC",
           "refId": "A"
         }
       ],
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "bospg-payment"
-      }
+      },
+      "description": "Payment outbox real; ordenado por último evento descendente."
     },
     {
       "id": 24,
@@ -869,9 +870,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(chargeback_financial_outbox_retries_total[5m]))",
+          "expr": "sum(rate(chargeback_review_outbox_retries_total[5m]))",
           "refId": "E",
-          "legendFormat": "chargeback retries"
+          "legendFormat": "chargeback review retries"
         },
         {
           "datasource": {

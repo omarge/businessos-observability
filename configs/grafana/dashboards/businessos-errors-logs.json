@@ -1,75 +1,154 @@
 {
   "uid": "businessos-errors-logs",
   "title": "BusinessOS Errors & Logs (Troubleshooting)",
-  "tags": ["businessos", "logs", "errors", "loki", "troubleshooting"],
+  "tags": [
+    "businessos",
+    "logs",
+    "errors",
+    "loki",
+    "troubleshooting"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
   "refresh": "30s",
   "templating": {
-    "list": [
-      {
-        "name": "tenant",
-        "type": "textbox",
-        "current": {"text": ".*", "value": ".*"},
-        "label": "Tenant (regex)"
-      },
-      {
-        "name": "engine",
-        "type": "textbox",
-        "current": {"text": ".*", "value": ".*"},
-        "label": "Engine / job (regex)"
-      },
-      {
-        "name": "level",
-        "type": "custom",
-        "options": [
-          {"text": "All", "value": ".*", "selected": true},
-          {"text": "ERROR", "value": "ERROR"},
-          {"text": "WARN", "value": "WARN"},
-          {"text": "INFO", "value": "INFO"}
-        ],
-        "current": {"text": "All", "value": ".*"}
-      }
-    ]
+    "list": []
   },
   "panels": [
     {
-      "title": "Error Count (5m)",
+      "title": "Error Count (30d)",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "sum(count_over_time({container=~\"businessos-r23-uat-.*\"} |~ \"(?i)ERROR\" [5m]))", "refId": "A"}],
-      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 10}]}}}
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "sum(count_over_time({container=~\"businessos-r23-uat-(aggregator|chargeback|fraud|merchant|payment|payout|reconciliation|routing|security|settlement|subledger|treasury)\"} |~ \"(?i)ERROR\" [7d]))",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        }
+      },
+      "description": "Conteo real de logs ERROR de engines en 30d (excluye postgres/temporal/exporter)."
     },
     {
-      "title": "Warn Count (5m)",
+      "title": "Warn Count (30d)",
       "type": "stat",
-      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "sum(count_over_time({container=~\"businessos-r23-uat-.*\"} |~ \"(?i)WARN\" [5m]))", "refId": "A"}]
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "sum(count_over_time({container=~\"businessos-r23-uat-(aggregator|chargeback|fraud|merchant|payment|payout|reconciliation|routing|security|settlement|subledger|treasury)\"} |~ \"(?i)WARN\" [7d]))",
+          "refId": "A"
+        }
+      ],
+      "description": "Conteo real de logs WARN de engines en 30d."
     },
     {
-      "title": "Top Error Messages",
+      "title": "Errores por contenedor (30d)",
       "type": "table",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "sum by (container) (count_over_time({container=~\"businessos-r23-uat-.*\"} |~ \"(?i)error|exception|fail\" [1h]))", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "sum by (container) (count_over_time({container=~\"businessos-r23-uat-(aggregator|chargeback|fraud|merchant|payment|payout|reconciliation|routing|security|settlement|subledger|treasury)\"} |~ \"(?i)error|exception|fail\" [7d]))",
+          "refId": "A"
+        }
+      ],
+      "description": "Conteo real por contenedor de logs de error/exception/fail en 30d; mostrado como tabla resumen (las filas individuales están ordenadas en Live Error Logs)."
     },
     {
       "title": "Live Error Logs",
       "type": "logs",
-      "gridPos": {"h": 12, "w": 24, "x": 0, "y": 8},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{container=~\"businessos-r23-uat-.*\"} |~ \"(?i)error|exception|fail|denied|quarantine\"", "refId": "A"}],
-      "options": {"showTime": true, "showLabels": true, "dedupStrategy": "none"}
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "{container=~\"businessos-r23-uat-(aggregator|chargeback|fraud|merchant|payment|payout|reconciliation|routing|security|settlement|subledger|treasury)\"} |~ \"(?i)error|exception|fail|denied|quarantine\"",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "dedupStrategy": "none"
+      },
+      "description": "Logs reales de engines; Loki los devuelve del más reciente al más viejo."
     },
     {
-      "title": "Trace Correlation (trace_id present)",
+      "title": "Error / Warn Logs recientes (Loki)",
       "type": "logs",
-      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 20},
-      "datasource": {"type": "loki", "uid": "loki"},
-      "targets": [{"expr": "{container=~\"businessos-r23-uat-.*\"} |~ \"(?i)error|warn\"", "refId": "A"}]
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "expr": "{container=~\"businessos-r23-uat-(aggregator|chargeback|fraud|merchant|payment|payout|reconciliation|routing|security|settlement|subledger|treasury)\"} |~ \"(?i)error|warn\"",
+          "refId": "A"
+        }
+      ],
+      "description": "Logs reales ERROR/WARN de engines en 30d, ordenados del más nuevo al más viejo; el campo trace_id no está garantizado en todos los logs, por eso el título anterior se corrigió."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

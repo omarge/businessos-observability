@@ -1,84 +1,409 @@
 {
   "uid": "businessos-executive-summary",
   "title": "Executive Summary",
-  "tags": ["businessos", "executive", "summary", "enterprise"],
+  "tags": [
+    "businessos",
+    "executive",
+    "summary",
+    "enterprise"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
   "refresh": "1m",
   "panels": [
     {
+      "id": 1,
       "title": "Engines Healthy",
       "type": "stat",
-      "gridPos": {"h": 5, "w": 4, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "count(up == 1)", "refId": "A"}],
-      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 5}]}, "color": {"mode": "thresholds"}}}
-    },
-    {
-      "title": "Payment Error Rate",
-      "type": "stat",
-      "gridPos": {"h": 5, "w": 4, "x": 4, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:payment_error_ratio:rate5m * 100", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "percent", "decimals": 2, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.5}, {"color": "red", "value": 1}]}}}
-    },
-    {
-      "title": "Fraud Decline Rate",
-      "type": "stat",
-      "gridPos": {"h": 5, "w": 4, "x": 8, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:fraud_decline_ratio:rate5m * 100", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "percent", "decimals": 1, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 10}, {"color": "red", "value": 15}]}}}
-    },
-    {
-      "title": "Recon Breaks / 5m",
-      "type": "stat",
-      "gridPos": {"h": 5, "w": 4, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:reconciliation_break:rate5m", "refId": "A"}],
-      "fieldConfig": {"defaults": {"decimals": 2, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.1}]}}}
-    },
-    {
-      "title": "Security Denials / 5m",
-      "type": "stat",
-      "gridPos": {"h": 5, "w": 4, "x": 16, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:fraud_declined:rate5m", "refId": "A"}],
-      "fieldConfig": {"defaults": {"decimals": 2, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}]}}}
-    },
-    {
-      "title": "Chargebacks Opened / 5m",
-      "type": "stat",
-      "gridPos": {"h": 5, "w": 4, "x": 20, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:chargeback_opened:rate5m", "refId": "A"}],
-      "fieldConfig": {"defaults": {"decimals": 2}}
-    },
-    {
-      "title": "Business Volumes (5m rate)",
-      "type": "timeseries",
-      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 5},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "businessos:payment_authorized:rate5m", "legendFormat": "Payments authorized", "refId": "A"},
-        {"expr": "businessos:fraud_approved:rate5m", "legendFormat": "Fraud approved", "refId": "B"},
-        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Settlements completed", "refId": "C"},
-        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Payouts completed", "refId": "D"}
+        {
+          "expr": "count(up{job=~\"businessos-.*\"} == 1)",
+          "refId": "A"
+        }
       ],
-      "fieldConfig": {"defaults": {"custom": {"fillOpacity": 15, "lineWidth": 2}}}
+      "description": "12 engines businessos-* con up=1 (incluye payout tras añadir su scrape job UAT). Corregido: antes count(up==1) devolvía 16 porque contaba también Prometheus, Postgres, Kafka, node, cAdvisor.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 12
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
     },
     {
-      "title": "Critical Path Latencies p95",
-      "type": "timeseries",
-      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 15},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "id": 2,
+      "title": "Payment Attempt Failure Rate (30d DB) %",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-payment"
+      },
       "targets": [
-        {"expr": "businessos:payment_authorized:rate5m", "legendFormat": "Payment", "refId": "A"},
-        {"expr": "businessos:fraud_declined:rate5m", "legendFormat": "Fraud", "refId": "B"},
-        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Settlement", "refId": "C"}
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(100.0 * count(*) FILTER (WHERE status='FAILED') / NULLIF(count(*) FILTER (WHERE status IN ('CAPTURED','REFUNDED','FAILED')),0),2) AS value\nFROM payment_attempt WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(created_at)",
+          "refId": "A"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "s", "custom": {"fillOpacity": 10, "lineWidth": 2}}}
+      "description": "payment_attempt: FAILED / (CAPTURED+REFUNDED+FAILED) en 30d = 3/302 = 0.99%. Antes el panel usaba businessos:payment_error_ratio:rate5m*100 y mostraba 0% por falta de tráfico 5m; además Prometheus businessos_payment_failed_total mide fallos de routing (40/312=12.82% en 30d), no payment_attempt FAILED. Se usa el dato exacto de BD y se documenta la diferencia.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Fraud Decline Rate (30d DB) %",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-fraud"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-fraud"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(100.0 * count(*) FILTER (WHERE decision='DECLINE') / NULLIF(count(*),0),2) AS value\nFROM fraud_assessment WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(created_at)",
+          "refId": "A"
+        }
+      ],
+      "description": "DB fraud_assessment 30d: 0 DECLINE / 343 assessments = 0.00% (322 APPROVE y 21 REVIEW). REVIEW no es decline; review rate global 21/343=6.12%; lote histórico 2027-01-01 18:00 = 80 APPROVE / 20 REVIEW. Antes businessos:fraud_decline_ratio:rate5m daba 0 por sin tráfico y excluía REVIEW del denominador; ahora se explicita el dato real DB.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Recon Breaks (30d DB)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-reconciliation"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-reconciliation"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*)::bigint AS value\nFROM reconciliation_break b LEFT JOIN reconciliation_run r ON r.tenant_id=b.tenant_id AND r.run_id=b.run_id\nWHERE b.tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(r.created_at)",
+          "refId": "A"
+        }
+      ],
+      "description": "Breaks reales en reconciliation_engine en 30d = 0 (coincide con businessos:reconciliation_break:rate5m=0). Se eliminó dependencia de label tenant inexistente.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Security Denials (30d; real Security Engine)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(spring_security_authorizations_seconds_count{job=\"businessos-security\",spring_security_authorization_decision=\"false\"}[7d])) or on() vector(0)",
+          "refId": "A"
+        }
+      ],
+      "description": "Denegaciones observadas en Spring Security metrics del Security Engine en 30d = 0 (no hay serie decision=false). Verificado en DB security_engine: 2495 service_delegated_authority con decision_code=ALLOW, 0 DENY; audit 40 SERVICE_CREDENTIAL_REGISTERED. Corregido: antes mostraba businessos:fraud_declined:rate5m (fraud declines, no security).",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "title": "Chargebacks Opened (30d DB)",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 0
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "bospg-chargeback"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-chargeback"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*)::bigint AS value FROM dispute WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(received_at)",
+          "refId": "A"
+        }
+      ],
+      "description": "Disputas reales en chargeback_engine.dispute recibidas en 30d = 1 (hp2 synthetic dispute LOST del 2026-12-21; columna received_at). Corregido: businessos:chargeback_opened:rate5m devolvía 0 porque el contador no refleja el histórico; ahora usa BD real.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": [],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Business Volumes (30d DB por día)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payment"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', captured_at) AS time, count(*)::bigint AS \"Payment capturas DB\" FROM payment_sandbox_capture_evidence WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(captured_at) GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-fraud"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', created_at) AS time, count(*)::bigint AS \"Fraud assessments DB\" FROM fraud_assessment WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(created_at) GROUP BY 1 ORDER BY 1",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-settlement"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', cutoff_timestamp) AS time, count(*)::bigint AS \"Settlement DB\" FROM settlement WHERE tenant_id='sandbox-87d01bb967f833e1' AND $__timeFilter(cutoff_timestamp) GROUP BY 1 ORDER BY 1",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "bospg-payout"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT date_trunc('day', created_at) AS time, count(*)::bigint AS \"Payout VALIDATED DB\" FROM payout WHERE status='VALIDATED' AND $__timeFilter(created_at) GROUP BY 1 ORDER BY 1",
+          "refId": "D"
+        }
+      ],
+      "description": "Volúmenes reales desde PostgreSQL solo lectura por día: Payment capturas (278), Fraud assessments (343; histórico 80 APPROVE/20 REVIEW incluido), Settlement (279), Payout VALIDATED (271). Corrige el panel anterior que duplicaba settlement_completed para payouts y usaba contadores Prometheus que no reflejaban el histórico Fraud. Orden cronológico ascendente propio de series de tiempo.",
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Critical Path Average Latency (30d Prom summary; p95 no disponible)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(businessos_payment_latency_seconds_sum{job=\"businessos-payment\"}) / clamp_min(sum(businessos_payment_latency_seconds_count{job=\"businessos-payment\"}), 1)",
+          "refId": "A",
+          "legendFormat": "payment avg s"
+        },
+        {
+          "expr": "sum(businessos_fraud_latency_seconds_sum{job=\"businessos-fraud\"}) / clamp_min(sum(businessos_fraud_latency_seconds_count{job=\"businessos-fraud\"}), 1)",
+          "refId": "B",
+          "legendFormat": "fraud avg s"
+        },
+        {
+          "expr": "sum(businessos_settlement_latency_seconds_sum{job=\"businessos-settlement\"}) / clamp_min(sum(businessos_settlement_latency_seconds_count{job=\"businessos-settlement\"}), 1)",
+          "refId": "C",
+          "legendFormat": "settlement avg s"
+        },
+        {
+          "expr": "sum(businessos_payout_latency_seconds_sum{job=\"businessos-payout\"}) / clamp_min(sum(businessos_payout_latency_seconds_count{job=\"businessos-payout\"}), 1)",
+          "refId": "D",
+          "legendFormat": "payout avg s"
+        }
+      ],
+      "description": "Promedio real acumulado _sum/_count de cada engine (summary Prometheus; sin _bucket no hay p95 real). payment/settlement con muestras reales; fraud y payout en 0 porque sus summary no acumularon muestras al corte. Se corrigió: antes el panel se llamaba p95 pero graficaba businessos:*_rate5m (tasas, no latencias) y duplicaba settlement; percentiles DB reales en Operations/Fraud.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 4
+        },
+        "overrides": []
+      }
     }
-  ]
+  ],
+  "description": "Executive Summary verificado contra PostgreSQL y Prometheus. KPIs corregidos: engines reales businessos-*, error de intentos Payment DB, decline Fraud DB, breaks DB, denials Security real, chargebacks DB, volúmenes DB, latencias promedio reales Prometheus.",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

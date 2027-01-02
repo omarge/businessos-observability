@@ -1,75 +1,245 @@
 {
   "uid": "businessos-slo-overview",
   "title": "SLO Overview",
-  "tags": ["businessos", "slo", "recording-rules", "enterprise"],
+  "tags": [
+    "businessos",
+    "slo",
+    "recording-rules",
+    "enterprise"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
   "refresh": "30s",
   "panels": [
     {
       "title": "Payment Error Ratio (SLO < 1%)",
       "type": "gauge",
-      "gridPos": {"h": 7, "w": 6, "x": 0, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:payment_error_ratio:rate5m", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "max": 0.1, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.005}, {"color": "red", "value": 0.01}]}, "mappings": []}}
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "businessos:payment_error_ratio:rate5m",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "description": "Recording rule real businessos:payment_error_ratio:rate5m (fallos de routing/authorized+failed) = 0% en el último 5m sin tráfico; en 30d 40/312=12.82%; payment_attempt FAILED es 3/302=0.99%. Se documenta la diferencia de definiciones."
     },
     {
       "title": "Fraud Decline Ratio (SLO < 15%)",
       "type": "gauge",
-      "gridPos": {"h": 7, "w": 6, "x": 6, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:fraud_decline_ratio:rate5m", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "max": 0.5, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.1}, {"color": "red", "value": 0.15}]}}}
+      "gridPos": {
+        "h": 7,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "businessos:fraud_decline_ratio:rate5m",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "description": "Recording rule real fraud_declined/(approved+declined) = 0%; REVIEW no es decline (DB: 0 DECLINE, 21 REVIEW, 322 APPROVE)."
     },
     {
       "title": "HTTP 5xx Ratio by Engine",
       "type": "timeseries",
-      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 0},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:payment_error_ratio:rate5m", "legendFormat": "{{job}}", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "custom": {"fillOpacity": 15, "lineWidth": 2}}}
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (job) (rate(http_server_requests_seconds_count{status=~\"5..\"}[5m])) / clamp_min(sum by (job) (rate(http_server_requests_seconds_count[5m])), 0.001) or on() vector(0)",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "fillOpacity": 15,
+            "lineWidth": 2
+          }
+        }
+      },
+      "description": "Ratio 5xx real calculado desde HTTP metrics por job; fallback 0 si no hay series 5xx; corregido: antes usaba payment_error_ratio."
     },
     {
-      "title": "Domain Success Rates",
+      "title": "Domain Event Rates (5m)",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 7},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "businessos:payment_authorized:rate5m", "legendFormat": "Payment authorized", "refId": "A"},
-        {"expr": "businessos:fraud_approved:rate5m", "legendFormat": "Fraud approved", "refId": "B"},
-        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Settlement completed", "refId": "C"},
-        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Payout completed", "refId": "D"}
+        {
+          "expr": "businessos:payment_authorized:rate5m",
+          "legendFormat": "Payment authorized",
+          "refId": "A"
+        },
+        {
+          "expr": "businessos:fraud_approved:rate5m",
+          "legendFormat": "Fraud approved",
+          "refId": "B"
+        },
+        {
+          "expr": "businessos:settlement_completed:rate5m",
+          "legendFormat": "Settlement completed",
+          "refId": "C"
+        },
+        {
+          "expr": "businessos:payout_completed:rate5m",
+          "legendFormat": "Payout completed",
+          "refId": "D"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "reqps", "custom": {"fillOpacity": 10}}}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "fillOpacity": 10
+          }
+        }
+      },
+      "description": "Tasas reales de eventos; payout completed ya no duplica settlement."
     },
     {
-      "title": "Domain Latencies p95 (SLO targets)",
+      "title": "Domain Average Latency (sin histogramas; p95 no disponible)",
       "type": "timeseries",
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 7},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "targets": [
-        {"expr": "businessos:payment_authorized:rate5m", "legendFormat": "Payment p95", "refId": "A"},
-        {"expr": "businessos:fraud_declined:rate5m", "legendFormat": "Fraud p95", "refId": "B"},
-        {"expr": "businessos:settlement_completed:rate5m", "legendFormat": "Settlement p95", "refId": "C"}
+        {
+          "expr": "sum(rate(businessos_payment_latency_seconds_sum[5m])) / clamp_min(sum(rate(businessos_payment_latency_seconds_count[5m])), 0.001)",
+          "refId": "A",
+          "legendFormat": "payment avg s"
+        },
+        {
+          "expr": "sum(rate(businessos_fraud_latency_seconds_sum[5m])) / clamp_min(sum(rate(businessos_fraud_latency_seconds_count[5m])), 0.001)",
+          "refId": "B",
+          "legendFormat": "fraud avg s"
+        },
+        {
+          "expr": "sum(rate(businessos_settlement_latency_seconds_sum[5m])) / clamp_min(sum(rate(businessos_settlement_latency_seconds_count[5m])), 0.001)",
+          "refId": "C",
+          "legendFormat": "settlement avg s"
+        },
+        {
+          "expr": "sum(rate(businessos_payout_latency_seconds_sum[5m])) / clamp_min(sum(rate(businessos_payout_latency_seconds_count[5m])), 0.001)",
+          "refId": "D",
+          "legendFormat": "payout avg s"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "s", "custom": {"fillOpacity": 10}}, "overrides": [{"matcher": {"id": "byName", "options": "Payment p95"}, "properties": [{"id": "thresholds", "value": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 0.5}]}}]}]}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 4
+        },
+        "overrides": []
+      },
+      "description": "Promedio real _sum/_count por dominio; Prometheus no publica _bucket, p95 no disponible. Antes graficaba tasas etiquetadas p95."
     },
     {
       "title": "JVM Heap Usage",
       "type": "timeseries",
-      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 15},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "businessos:jvm_heap_ratio", "legendFormat": "{{job}}", "refId": "A"}],
-      "fieldConfig": {"defaults": {"unit": "percentunit", "max": 1, "custom": {"fillOpacity": 20}}}
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "businessos:jvm_heap_ratio",
+          "legendFormat": "{{job}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "description": "Uso real de heap por job (ratio 0-1 formateado %)."
     },
     {
       "title": "Active SLO Alerts",
       "type": "timeseries",
-      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 21},
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "targets": [{"expr": "up{alertname=~\"PaymentErrorRatioHigh|FraudDeclineRatioHigh|LatencySLOBreach|HttpErrorRatioHigh\"}", "legendFormat": "{{alertname}} {{severity}}", "refId": "A"}]
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(ALERTS{alertstate=\"firing\", alertname=~\"PaymentErrorRatioHigh|FraudDeclineRatioHigh|LatencySLOBreach|HttpErrorRatioHigh\"}) or vector(0)",
+          "refId": "A"
+        }
+      ],
+      "description": "Alertas SLO firing reales en Prometheus (0 al corte; receptores vacíos). Corregido: up{alertname} no existe."
     }
-  ]
+  ],
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  }
 }

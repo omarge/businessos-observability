@@ -62,8 +62,9 @@ Cada engine expone métricas Prometheus en su puerto de management, solo dentro 
 | Subledger | `businessos-subledger` | `:8081/actuator/prometheus` | Actuator+registry agregados en PR #70 de su repo |
 | Aggregator | `businessos-aggregator` | `:8081/metrics` | Runtime custom, `METRICS_PORT=8081`; ver §2.2 |
 | Security | `businessos-security` | `https://security:8444/actuator/prometheus` | HTTPS+mTLS con certificado, ver §2.1 |
+| Payout | `businessos-payout` | `:8081/actuator/prometheus` | `BUSINESSOS_METRICS_PORT=8081`; job añadido al scrape UAT 2027-01-02 |
 
-Exporters: `node`, `cadvisor`, `kafka`, `postgres` y `prometheus` (self-scrape). Estado verificado 2026-12-30: **16/16 targets en `up=1`**.
+Exporters: `node`, `cadvisor`, `kafka`, `postgres` y `prometheus` (self-scrape). Estado verificado 2027-01-02: **17/17 targets en `up=1`** (12 engines BusinessOS incluyendo Payout + 5 infra/exporters).
 
 ### 2.1 Security: scrape con certificado
 
@@ -110,11 +111,12 @@ Definidas en `configs/prometheus/recording-rules.yml`. Las que tienen datos real
 - `businessos:payment_authorized:rate5m`, `businessos:payment_failed:rate5m`, `businessos:payment_error_ratio:rate5m`
 - `businessos:fraud_approved:rate5m`, `businessos:fraud_declined:rate5m`, `businessos:fraud_decline_ratio:rate5m`
 - `businessos:settlement_completed:rate5m`
+- `businessos:payout_completed:rate5m` (Payout Engine scrapeado desde 2027-01-02)
 - `businessos:reconciliation_break:rate5m`
 - `businessos:chargeback_opened:rate5m`
 - `businessos:jvm_heap_ratio`
 
-Otras reglas del archivo (`payout_completed`, `security_denied`, `*_latency:p95`, `http_error_ratio`) dependen de métricas que hoy no se emiten con esos nombres; quedan sin datos hasta instrumentarlas.
+Otras reglas del archivo (`security_denied`, `*_latency:p95`, `http_error_ratio`) dependen de métricas o labels que no se emiten con esos nombres; quedan sin datos hasta instrumentarlas. Los dashboards usan las métricas reales equivalentes (Spring Security, summary `_sum/_count` y HTTP metrics directas) y no las presentan como si fueran p95/denials inexistentes.
 
 ## 3. Logs (Loki + Alloy)
 
@@ -137,7 +139,7 @@ Otras reglas del archivo (`payout_completed`, `security_denied`, `*_latency:p95`
 
 ## 5. Dashboards
 
-17 dashboards provisionados en la carpeta **BusinessOS** de Grafana (archivos en `configs/grafana/dashboards/`, actualización cada 30 s). Datasources con UID fijos: `prometheus`, `loki`, `tempo` (si el provisioning no fija el UID, Grafana asigna aleatorios y los paneles muestran *datasource not found*).
+20 dashboards provisionados en la carpeta **BusinessOS** de Grafana (archivos en `configs/grafana/dashboards/`, actualización cada 30 s). Datasources con UID fijos: `prometheus`, `loki`, `tempo` y los PostgreSQL de solo lectura `bospg-payment`, `bospg-subledger`, `bospg-settlement`, `bospg-treasury`, `bospg-reconciliation`, `bospg-fraud`, `bospg-aggregator`, `bospg-payout`, `bospg-chargeback` y `bospg-merchant` (si el provisioning no fija el UID, Grafana asigna aleatorios y los paneles muestran *datasource not found*). Los datasources PostgreSQL se crean por API en UAT con roles dedicados de solo lectura (`default_transaction_read_only=on`, `statement_timeout=15s`, sin escritura); sus contraseñas viven solo en Grafana/UAT y nunca en el repo ni en reportes.
 
 | Archivo | Dashboard | Uso |
 |---|---|---|
@@ -158,8 +160,11 @@ Otras reglas del archivo (`payout_completed`, `security_denied`, `*_latency:p95`
 | `security.json` | Security Decisions | Allowed vs denied |
 | `businessos-errors-logs.json` | Errors & Logs | Errores y logs (Loki) |
 | `businessos-traces.json` | Distributed Traces | Trazas (Tempo) |
+| `businessos-money-mxn.json` | Money MXN (UAT) | Montos, fee real, IVA calculado, payout VALIDATED, reconciliación (PostgreSQL solo lectura) |
+| `businessos-operations-latency.json` | Operación y Latencia (UAT) | Percentiles reales por DB, HTTP/TPS, outbox y latencias |
+| `businessos-infrastructure.json` | Infraestructura (UAT) | PostgreSQL, Kafka, Temporal app-side, nodo y contenedores |
 
-Los dashboards están adaptados a las métricas que los engines realmente emiten. Donde la métrica original de un panel no existe en código, el panel muestra la métrica real más cercana (dominio payment/fraud/settlement, lag de Kafka, logs o `up`) conservando su título original; tenerlo en cuenta al interpretar esos paneles.
+Los dashboards están adaptados a las métricas que los engines realmente emiten. No se usan labels inexistentes como `tenant` en Prometheus (se eliminaron de variables y consultas); el desglose por merchant de Payment/Settlement/Payout se obtiene de PostgreSQL solo lectura. Donde una métrica no existe se usa la señal real equivalente o se retira el panel, sin inventar series. Para tablas de listado, las filas se ordenan de la más reciente a la más antigua y los montos se formatean con 2 decimales/miles. El IVA de comisión es un **cálculo informativo** (16% del fee neto real por merchant), no un asiento contable: Subledger no tiene cuenta/asiento de IVA y queda pendiente de negocio.
 
 ## 6. Acceso y uso diario
 
@@ -211,7 +216,7 @@ El repo trae `docker-compose.yml` con todo el stack y targets pensados para engi
 
 ### 8.2 UAT (despliegue verificado)
 
-En UAT el stack corre como contenedores individuales en la red Docker interna `businessos-r23-uat-infra` (red `internal=true`: no publica puertos al host), junto a los engines, con configs sincronizadas desde este repo a `~/businessos-observability-uat/configs/` y un `prometheus-uat.yml` generado con targets por DNS interno (ver §2). Puntos clave:
+En UAT el stack corre como contenedores individuales en la red Docker interna `businessos-r23-uat-infra` (red `internal=true`: no publica puertos al host), junto a los engines, con configs sincronizadas desde este repo a `~/businessos-observability-uat/configs/` y un `prometheus-uat.yml` generado con targets por DNS interno (ver §2). El target `businessos-payout:8081` fue añadido y recargado el 2027-01-02; el repo local ya incluía el job `businessos-payout` en `configs/prometheus/prometheus.yml`. Puntos clave:
 
 - **Grafana** publica `127.0.0.1:3000` en el host y además está conectada a la red `bridge` por defecto (la red interna no permite publicar puertos). Caddy apunta a `127.0.0.1:3000`. Al recrear Grafana hay que conservar el puerto publicado y la conexión a `bridge`.
 - **Security** lleva alias DNS `security` en la red interna para el scrape mTLS (§2.1). Al recrearlo hay que conservar el alias.
